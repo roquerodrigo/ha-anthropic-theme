@@ -27,7 +27,7 @@ Give Home Assistant the Anthropic theme: warm paper tones, a clay accent and the
 
 ## Requirements
 
-- Home Assistant 2026.11.0 or newer.
+- Home Assistant 2026.12.0 or newer.
 - `configuration.yaml` loads themes from the `themes` folder. New installations already have this. If yours does not, add:
 
   ```yaml
