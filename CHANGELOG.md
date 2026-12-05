@@ -1,5 +1,17 @@
 # Changelog
 
+## [2.0.1](https://github.com/roquerodrigo/ha-anthropic-theme/compare/v2.0.0...v2.0.1) (2026-12-05)
+
+The theme now requires Home Assistant 2026.12.0 and is updated for its frontend.
+
+### Breaking changes
+
+- The theme now requires Home Assistant 2026.12.0 or newer, and HACS declares this new minimum version. Update Home Assistant before updating the theme. ([#44](https://github.com/roquerodrigo/ha-anthropic-theme/pull/44))
+
+### Improvements
+
+- The theme is verified against frontend 20261125.4 and renders the same there. The interface keeps the theme font through the integration's support module. ([#44](https://github.com/roquerodrigo/ha-anthropic-theme/pull/44))
+
 ## [2.0.0](https://github.com/roquerodrigo/ha-anthropic-theme/compare/v1.1.1...v2.0.0) (2026-11-25)
 
 The integration is renamed to Anthropic Theme with a new domain, which requires reinstalling it and renaming any custom theme variables.
