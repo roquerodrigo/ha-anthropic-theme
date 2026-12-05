@@ -284,11 +284,6 @@ TRANSLUCENT_SURFACES: dict[str, tuple[str, float]] = {
 """A backdrop filter only shows through a translucent background, so each blurred element
 also gets its role color with alpha."""
 
-TYPOGRAPHY_BRIDGE: dict[str, str] = {
-    "mdc-typography-font-family": "var(--ha-font-family-body)",
-}
-"""Material components fall back to a literal Roboto instead of the HA body font."""
-
 FORM_CONTROL_PADDING_FIX = {"wa-form-control-padding-inline": "var(--ha-space-3)"}
 """The frontend's dark styles glue the next stylesheet onto this value. Home Assistant keeps
 that inline value after switching back to light, so both modes need it."""

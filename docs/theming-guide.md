@@ -85,8 +85,6 @@ Setting `ha-font-family-body` is not enough to change the font everywhere:
   `body { font-family: Roboto, Noto, sans-serif }` as a literal baked in at build time, so
   everything that inherits from the body (sidebar, header, banners, buttons) ignores the
   theme. Dashboards and settings cards read the variable and do follow it.
-- **Material components fall back to a literal Roboto.** They read
-  `mdc-typography-font-family`, which the frontend never sets.
 - **The map sets its own font.** MapLibre's stylesheet sets Helvetica Neue on the map, so
   the entity markers and the attribution inherit it instead of the theme font.
 - **Charts draw their text with a literal Roboto.** `ha-chart-base` registers an ECharts
@@ -97,8 +95,7 @@ Setting `ha-font-family-body` is not enough to change the font everywhere:
   Roboto.
 - **Themes cannot load web fonts**, since they only set CSS variables.
 
-The builder sets that Material token to `var(--ha-font-family-body)` in every theme, and
-generates one support module, which the integration loads on every page, that binds
+The builder generates one support module, which the integration loads on every page, that binds
 `body` to `var(--ha-font-family-body)` while a project theme is the global theme, points the
 map, the completion details and the search fields of the code editor at the same font, and loads
 web fonts on demand. For the charts it wraps `ha-chart-base`'s `_createTheme`, which builds the

@@ -1,4 +1,4 @@
-# Generated from themes-src/anthropic.yaml for frontend 20261028.4.
+# Generated from themes-src/anthropic.yaml for frontend 20261125.4.
 # Do not edit by hand: run `ha-anthropic-theme build`.
 "Anthropic":
   ha-color-primary-05: "#21120c"
@@ -56,7 +56,6 @@
   ha-color-green-80: "#cedabf"
   ha-color-green-90: "#ecf4e1"
   ha-color-green-95: "#fbfff3"
-  mdc-typography-font-family: "var(--ha-font-family-body)"
   ha-anthropic-theme-icon-tile-palette-share: "100%"
   ha-anthropic-theme-icon-tile-max-lightness: "0.6"
   ha-font-family-body: "system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif"

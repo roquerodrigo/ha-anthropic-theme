@@ -50,9 +50,8 @@ Every theme built here follows these defaults, so a new theme gets them for free
   `state-icon-color`, which follows the `primary` role instead of the frontend's steel blue
   and is checked at 3:1 on the page and the card surface; set the `state_icon` role to
   change it. Entities with a state color (lights on, locks, alarms) keep it.
-- **The whole UI uses the theme font.** Material components get
-  `mdc-typography-font-family` pointed at `ha-font-family-body`, and the support module
-  binds the page body and the map to it (see [the guide](theming-guide.md#fonts)). A wide web font can
+- **The whole UI uses the theme font.** The support module binds the page body, the map,
+  the charts and the code editor to `ha-font-family-body` (see [the guide](theming-guide.md#fonts)). A wide web font can
   set `typography.size_adjust` to render at the x-height of the stock font instead of at
   its own.
 

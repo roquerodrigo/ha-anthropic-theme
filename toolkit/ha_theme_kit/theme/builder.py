@@ -21,7 +21,6 @@ from ha_theme_kit.theme.roles import (
     ROLE_FALLBACKS,
     ROLE_TOKENS,
     TRANSLUCENT_SURFACES,
-    TYPOGRAPHY_BRIDGE,
     UPSTREAM_FIXES,
 )
 from ha_theme_kit.theme.semantic_layer import build_semantic_colors
@@ -71,7 +70,7 @@ def build_theme(definition: ThemeDefinition) -> BuiltTheme:
 def _build(definition: ThemeDefinition) -> BuiltTheme:
     resolver = PaletteResolver(definition.palette)
 
-    base = resolver.core_tokens() | TYPOGRAPHY_BRIDGE | ICON_TILE_HARMONY
+    base = resolver.core_tokens() | ICON_TILE_HARMONY
     for role, value in definition.typography.items():
         if role == FONT_STYLESHEET_KEY:
             base[FONT_STYLESHEET_TOKEN] = _css_string(str(value))
