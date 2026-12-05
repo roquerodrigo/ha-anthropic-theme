@@ -15,12 +15,12 @@ default-groups = ["dev", "lint"]
 
 [dependency-groups]
 dev = [
-    "homeassistant==2026.11.0",
-    "home-assistant-frontend==20261028.4",
+    "homeassistant==2026.12.0",
+    "home-assistant-frontend==20261125.4",
     "playwright==1.65.2",
     "pre-commit==4.7.0",
     "pytest-cov==7.1.0",
-    "pytest-homeassistant==2026.11.0",
+    "pytest-homeassistant==2026.12.0",
     "pyyaml>=6.0",
 ]
 lint = [

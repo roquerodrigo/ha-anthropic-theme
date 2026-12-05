@@ -1,6 +1,6 @@
 # How Home Assistant themes work today
 
-Verified against frontend `20261028.4` / Core `2026.11.0`, by reading the shipped theme
+Verified against frontend `20261125.4` / Core `2026.12.0`, by reading the shipped theme
 sources and observing the running frontend in Google Chrome. Much of the theming advice
 online predates the 2025 and 2026 design-token rework; this page describes what the current
 frontend actually does.
@@ -305,7 +305,7 @@ bottom sheet still paint it over other content; [Creating a theme](creating-a-th
 support module raises the dropdown menus and lists among them. `app-theme-color` (the
 browser's theme color) should stay an opaque hex value.
 
-## Known upstream issues (frontend 20261028.4)
+## Known upstream issues (frontend 20261125.4)
 
 | Issue | Effect | Workaround applied by the builder |
 | --- | --- | --- |

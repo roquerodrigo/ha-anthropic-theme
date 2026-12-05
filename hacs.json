@@ -2,5 +2,5 @@
     "name": "Anthropic Theme",
     "zip_release": true,
     "filename": "ha_anthropic_theme.zip",
-    "homeassistant": "2026.11.0"
+    "homeassistant": "2026.12.0"
 }
