@@ -1,20 +1,18 @@
 """Anthropic Theme integration for Home Assistant."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ConfigEntryError
 
 from .const import DOMAIN
-from .data import HaAnthropicThemeData
-from .frontend_module import HaAnthropicThemeFrontendModule
-from .theme_installer import HaAnthropicThemeInstaller
+from .installation import HaAnthropicThemeInstaller
+from .models import HaAnthropicThemeData
+from .support_module import HaAnthropicThemeFrontendModule
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import HaAnthropicThemeConfigEntry
+    from .models import HaAnthropicThemeConfigEntry
 
 
 async def async_setup_entry(

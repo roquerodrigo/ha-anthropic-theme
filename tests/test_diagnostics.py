@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from custom_components.ha_anthropic_theme.const import DOMAIN

@@ -1,7 +1,5 @@
 """Constants for ha_anthropic_theme."""
 
-from __future__ import annotations
-
 from logging import Logger, getLogger
 
 LOGGER: Logger = getLogger(__package__)

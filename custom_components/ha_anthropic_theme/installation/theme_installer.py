@@ -1,7 +1,5 @@
 """Installs the packaged themes where Home Assistant loads themes from."""
 
-from __future__ import annotations
-
 import shutil
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -15,7 +13,7 @@ from homeassistant.helpers import issue_registry
 from homeassistant.util.file import write_utf8_file_atomic
 from homeassistant.util.yaml import load_yaml_dict
 
-from .const import (
+from ..const import (
     DOMAIN,
     ISSUE_THEMES_NOT_LOADED,
     ISSUE_THEMES_RELOAD_FAILED,
@@ -29,7 +27,7 @@ if TYPE_CHECKING:
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
-PACKAGED_THEMES = Path(__file__).parent / THEMES_DIRECTORY
+PACKAGED_THEMES = Path(__file__).parent.parent / THEMES_DIRECTORY
 RELOAD_THEMES_SERVICE = "reload_themes"
 
 
