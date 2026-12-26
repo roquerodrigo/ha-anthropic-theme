@@ -1,13 +1,11 @@
 """Diagnostics support for ha_anthropic_theme."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import HaAnthropicThemeConfigEntry, HaAnthropicThemeDiagnosticsPayload
+    from .models import HaAnthropicThemeConfigEntry, HaAnthropicThemeDiagnosticsPayload
 
 
 async def async_get_config_entry_diagnostics(

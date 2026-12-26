@@ -1,7 +1,5 @@
 """Registers the support module the themes rely on with the frontend."""
 
-from __future__ import annotations
-
 import hashlib
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -10,12 +8,12 @@ from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.util.hass_dict import HassKey
 
-from .const import DOMAIN, FRONTEND_MODULE_FILENAME, STATIC_URL_PATH
+from ..const import DOMAIN, FRONTEND_MODULE_FILENAME, STATIC_URL_PATH
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-FRONTEND_DIRECTORY = Path(__file__).parent / "frontend"
+FRONTEND_DIRECTORY = Path(__file__).parent.parent / "frontend"
 
 # Static routes cannot be removed from the running HTTP server, so whether the path is
 # already registered is process-wide state that outlives any single config entry.

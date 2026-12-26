@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -16,7 +14,7 @@ from custom_components.ha_anthropic_theme.const import (
     ISSUE_THEMES_NOT_LOADED,
     ISSUE_THEMES_RELOAD_FAILED,
 )
-from custom_components.ha_anthropic_theme.theme_installer import (
+from custom_components.ha_anthropic_theme.installation import (
     HaAnthropicThemeInstaller,
 )
 

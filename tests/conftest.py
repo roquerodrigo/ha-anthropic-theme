@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import pytest
@@ -9,11 +7,23 @@ from pytest_homeassistant.common import MockConfigEntry
 from custom_components.ha_anthropic_theme.const import DOMAIN
 
 if TYPE_CHECKING:
+    from collections.abc import Generator
     from pathlib import Path
 
     from homeassistant.core import HomeAssistant
 
 THEMES_INCLUDE = "frontend:\n  themes: !include_dir_merge_named themes\n"
+
+
+@pytest.fixture(autouse=True)
+def fail_on_deprecated_usage(caplog: pytest.LogCaptureFixture) -> Generator[None]:
+    yield
+    assert not [
+        record.getMessage()
+        for phase in ("setup", "call")
+        for record in caplog.get_records(phase)
+        if record.name == "homeassistant.helpers.frame"
+    ]
 
 
 @pytest.fixture

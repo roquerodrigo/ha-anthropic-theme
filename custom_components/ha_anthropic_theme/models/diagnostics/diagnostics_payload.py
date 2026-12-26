@@ -1,7 +1,5 @@
 """Diagnostics payload returned for a config entry."""
 
-from __future__ import annotations
-
 from typing import TypedDict
 
 
