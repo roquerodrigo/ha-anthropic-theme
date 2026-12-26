@@ -13,8 +13,8 @@ from itertools import combinations
 from ha_theme_kit.color.vision import color_distance
 from ha_theme_kit.inventory.catalog import TokenCatalog
 from ha_theme_kit.theme.builder import BuiltTheme
-from ha_theme_kit.theme.entity_separation.entity_separation_pair import EntitySeparationPair
-from ha_theme_kit.theme.entity_separation.entity_separation_report import EntitySeparationReport
+from ha_theme_kit.theme.entity_separation.pair import EntitySeparationPair
+from ha_theme_kit.theme.entity_separation.report import EntitySeparationReport
 from ha_theme_kit.theme.mode_colors import ModeColors
 
 COMPETING_GROUPS = (

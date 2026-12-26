@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from ha_theme_kit.theme.entity_separation.entity_separation_pair import EntitySeparationPair
+from ha_theme_kit.theme.entity_separation.pair import EntitySeparationPair
 
 
 @dataclass(frozen=True, slots=True)

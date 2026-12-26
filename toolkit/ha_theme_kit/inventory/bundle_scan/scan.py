@@ -2,8 +2,8 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
-from ha_theme_kit.inventory.bundle_scan.bundle_scan import BundleScan
 from ha_theme_kit.inventory.bundle_scan.installed_frontend import installed_frontend_directory
+from ha_theme_kit.inventory.bundle_scan.result import BundleScan
 from ha_theme_kit.inventory.bundle_scan.token_usage import TokenUsage
 
 VAR_REFERENCE = re.compile(r"var\(\s*--([A-Za-z0-9_-]+)\s*(,)?")

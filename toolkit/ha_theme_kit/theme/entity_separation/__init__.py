@@ -5,8 +5,8 @@ from ha_theme_kit.theme.entity_separation.check import (
     check_entity_separation,
     competing_pairs,
 )
-from ha_theme_kit.theme.entity_separation.entity_separation_pair import EntitySeparationPair
-from ha_theme_kit.theme.entity_separation.entity_separation_report import EntitySeparationReport
+from ha_theme_kit.theme.entity_separation.pair import EntitySeparationPair
+from ha_theme_kit.theme.entity_separation.report import EntitySeparationReport
 
 __all__ = [
     "DISTANCE_FLOOR",

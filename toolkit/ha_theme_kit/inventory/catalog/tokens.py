@@ -2,7 +2,7 @@ import json
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from ha_theme_kit.inventory.catalog.token_entry import TokenEntry
+from ha_theme_kit.inventory.catalog.entry import TokenEntry
 
 CATALOG_FILE = Path(__file__).resolve().parents[4] / "catalog" / "tokens.json"
 

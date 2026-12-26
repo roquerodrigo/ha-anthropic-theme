@@ -14,8 +14,8 @@ from ha_theme_kit.color.vision import color_distance
 from ha_theme_kit.inventory.catalog import TokenCatalog
 from ha_theme_kit.theme.builder import BuiltTheme
 from ha_theme_kit.theme.mode_colors import PAGE_ROLE, ModeColors
-from ha_theme_kit.theme.status_fills.status_fill_pair import StatusFillPair
-from ha_theme_kit.theme.status_fills.status_fill_report import StatusFillReport
+from ha_theme_kit.theme.status_fills.pair import StatusFillPair
+from ha_theme_kit.theme.status_fills.report import StatusFillReport
 
 STATUSES = ("danger", "warning", "success")
 FILL_TONES = ("quiet", "normal")

@@ -3,8 +3,8 @@ from datetime import UTC, datetime
 
 from ha_theme_kit.inventory.browser_capture import RuntimeCapture
 from ha_theme_kit.inventory.bundle_scan import BundleScan
-from ha_theme_kit.inventory.catalog.token_catalog import TokenCatalog
-from ha_theme_kit.inventory.catalog.token_entry import TokenEntry
+from ha_theme_kit.inventory.catalog.entry import TokenEntry
+from ha_theme_kit.inventory.catalog.tokens import TokenCatalog
 from ha_theme_kit.inventory.classification import (
     classify_component_token,
     classify_global_token,
