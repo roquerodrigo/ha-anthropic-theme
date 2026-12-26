@@ -1242,7 +1242,7 @@ wheels = [
 
 [[package]]
 name = "ha-anthropic-theme"
-version = "2.0.1"
+version = "3.0.0"
 source = { virtual = "." }
 default-groups = ["dev", "lint"]
 
