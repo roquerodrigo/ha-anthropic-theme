@@ -2,9 +2,22 @@
 set -u
 cd "$(dirname "$0")/.."
 trap 'exit 130' INT TERM
+
+port="${HA_DEV_PORT:-8123}"
+if ! .venv/bin/python -c 'import socket, sys; socket.create_server(("", int(sys.argv[1]))).close()' "$port" 2>/dev/null; then
+  echo "cannot listen on port $port; choose another one with HA_DEV_PORT" >&2
+  exit 1
+fi
+
+# Home Assistant takes its default port from SETUP_PORT, but only while it has no stored
+# HTTP settings. A port set in configuration.yaml is a trial that it reverts after five
+# minutes, so the stored settings are dropped instead.
+export SETUP_PORT="$port"
+
 while true; do
   mkdir -p dev/config/custom_components
   rsync -a --delete custom_components/ha_anthropic_theme/ dev/config/custom_components/ha_anthropic_theme/
+  rm -f dev/config/.storage/http
   .venv/bin/hass -c dev/config
   exit_code=$?
   case "$exit_code" in
