@@ -3,6 +3,7 @@
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.util.file import WriteError
 
 from .const import DOMAIN
 from .installation import HaAnthropicThemeInstaller
@@ -22,7 +23,7 @@ async def async_setup_entry(
     theme_installer = HaAnthropicThemeInstaller(hass)
     try:
         installed_themes = await theme_installer.async_install()
-    except OSError as error:
+    except (OSError, WriteError) as error:
         raise ConfigEntryError(
             translation_domain=DOMAIN,
             translation_key="install_failed",

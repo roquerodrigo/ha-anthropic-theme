@@ -1,6 +1,7 @@
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from atomicwrites import AtomicWriter
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_THEMES
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.helpers import issue_registry
@@ -211,3 +212,18 @@ async def test_removing_an_entry_that_failed_setup_leaves_nothing_behind(
 
     assert set(hass.data[DATA_EXTRA_MODULE_URL].urls) == modules_before
     assert not (config_directory / "themes" / DOMAIN).exists()
+
+
+async def test_a_theme_file_that_cannot_be_written_explains_the_failed_setup(
+    hass: HomeAssistant, frontend: None
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data={}, title="Anthropic Theme")
+    entry.add_to_hass(hass)
+    with patch.object(AtomicWriter, "commit", side_effect=OSError("disk full")):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert entry.error_reason_translation_key == "install_failed"
+    assert entry.reason is not None
+    assert "Failed to install the themes" in entry.reason
+    assert "disk full" in entry.reason
