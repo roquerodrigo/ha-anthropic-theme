@@ -23,7 +23,7 @@ from ..const import (
 )
 
 if TYPE_CHECKING:
-    from collections.abc import Callable
+    from collections.abc import Callable, Collection
 
     from homeassistant.core import CALLBACK_TYPE, HomeAssistant
 
@@ -40,7 +40,7 @@ class HaAnthropicThemeInstaller:
     files the standard `!include_dir_merge_named themes` picks up. The themes are
     reloaded only when a file changed or the frontend does not serve them yet. A
     repair issue explains the fix when the reload fails or the configuration does not
-    include that directory, and is re-checked whenever the themes are reloaded.
+    include that directory, and is re-checked after every reload that works.
 
     The integration used to be published as `ha_themes`, which installed the same
     themes into `<config>/themes/ha_themes/`. A copy left there defines the same theme
@@ -51,6 +51,7 @@ class HaAnthropicThemeInstaller:
         """Bind the installer to a Home Assistant instance."""
         self._hass = hass
         self._installed: tuple[str, ...] = ()
+        self._checked_themes: Collection[str] | None = None
 
     @property
     def target_directory(self) -> Path:
@@ -90,7 +91,7 @@ class HaAnthropicThemeInstaller:
 
     @callback
     def async_watch_theme_reloads(self) -> CALLBACK_TYPE:
-        """Re-check the repair issues after every successful theme reload."""
+        """Re-check the repair issues after every theme reload that works."""
         return self._hass.bus.async_listen(
             EVENT_THEMES_UPDATED, self._handle_themes_updated
         )
@@ -103,8 +104,14 @@ class HaAnthropicThemeInstaller:
 
     @callback
     def _handle_themes_updated(self, _event: Event) -> None:
-        """Update the repair issues against the themes the frontend now serves."""
-        self._update_issues(self._installed, None)
+        """
+        Update the repair issues if the event comes from a reload.
+
+        Changing the default theme fires the same event, but only a reload replaces the
+        themes the frontend holds.
+        """
+        if self._hass.data.get(DATA_THEMES) is not self._checked_themes:
+            self._update_issues(self._installed, None)
 
     def _remove_files(self) -> None:
         """Delete the installed theme directory, if present."""
@@ -189,6 +196,7 @@ class HaAnthropicThemeInstaller:
         self, installed: tuple[str, ...], reload_error: str | None
     ) -> None:
         """Raise the repair issue that explains why the themes are not loaded."""
+        self._checked_themes = self._hass.data.get(DATA_THEMES)
         if reload_error is not None:
             self._delete_issue(ISSUE_THEMES_NOT_LOADED)
             self._create_issue(ISSUE_THEMES_RELOAD_FAILED, {"error": reload_error})

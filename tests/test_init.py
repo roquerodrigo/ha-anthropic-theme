@@ -264,3 +264,25 @@ async def test_removal_succeeds_without_a_configuration_file(
     assert not (config_directory / "themes" / DOMAIN).exists()
     assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
     assert "Error calling entry remove callback" not in caplog.text
+
+
+async def test_changing_the_default_theme_keeps_a_reload_failure(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, config_directory: Path
+) -> None:
+    (config_directory / "configuration.yaml").write_text(
+        "frontend:\n  themes:\n    Broken: 12\n"
+    )
+    next((config_directory / "themes" / DOMAIN).glob("*.yaml")).write_text("Old: {}\n")
+    assert await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    for name in ("Anthropic", "default"):
+        await hass.services.async_call(
+            "frontend", "set_theme", {"name": name}, blocking=True
+        )
+        await hass.async_block_till_done()
+    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is not None
+
+    (config_directory / "configuration.yaml").write_text(THEMES_INCLUDE)
+    await reload_themes(hass)
+    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
