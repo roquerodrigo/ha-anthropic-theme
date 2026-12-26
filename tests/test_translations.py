@@ -22,3 +22,22 @@ def test_locales_share_the_english_keys(locale: str) -> None:
     english = json.loads((TRANSLATIONS / "en.json").read_text())
     other = json.loads((TRANSLATIONS / f"{locale}.json").read_text())
     assert flatten_keys(other) == flatten_keys(english)
+
+
+@pytest.mark.parametrize(
+    "locale", sorted(path.stem for path in TRANSLATIONS.glob("*.json"))
+)
+def test_no_translation_is_empty(locale: str) -> None:
+    def empty_keys(tree: dict, prefix: str = "") -> list[str]:
+        return [
+            key
+            for name, value in tree.items()
+            for key in (
+                empty_keys(value, f"{prefix}{name}.")
+                if isinstance(value, dict)
+                else [f"{prefix}{name}"] * (not value.strip())
+            )
+        ]
+
+    translations = json.loads((TRANSLATIONS / f"{locale}.json").read_text())
+    assert empty_keys(translations) == []
