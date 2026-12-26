@@ -273,3 +273,19 @@ async def test_a_previous_copy_that_cannot_be_removed_is_reported_once(
     assert "Could not remove" in caplog.text
     assert f"Removed {previous}" not in caplog.text
     assert theme_reloads == []
+
+
+async def test_a_reload_without_a_configuration_file_is_a_reload_failure(
+    hass: HomeAssistant, frontend: None, config_directory: Path
+) -> None:
+    (config_directory / "configuration.yaml").unlink()
+    installer = HaAnthropicThemeInstaller(hass)
+
+    await installer.async_install()
+
+    failure = issue(hass, ISSUE_THEMES_RELOAD_FAILED)
+    assert failure is not None
+    assert failure.translation_placeholders is not None
+    error = failure.translation_placeholders["error"]
+    assert error.startswith("Failed to reload themes: ")
+    assert "configuration.yaml" in error

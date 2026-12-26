@@ -23,6 +23,7 @@ from custom_components.ha_anthropic_theme.support_module import (
 if TYPE_CHECKING:
     from pathlib import Path
 
+    import pytest
     from homeassistant.core import HomeAssistant
 
 
@@ -247,3 +248,19 @@ async def test_a_setup_that_fails_after_the_install_leaves_no_issue(
 
     assert entry.state is ConfigEntryState.SETUP_ERROR
     assert issue(hass) is None
+
+
+async def test_removal_succeeds_without_a_configuration_file(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    config_directory: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    (config_directory / "configuration.yaml").unlink()
+
+    assert await hass.config_entries.async_remove(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert not (config_directory / "themes" / DOMAIN).exists()
+    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
+    assert "Error calling entry remove callback" not in caplog.text
