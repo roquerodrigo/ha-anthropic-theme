@@ -16,7 +16,6 @@ class HaAnthropicThemeData:
 
     theme_installer: HaAnthropicThemeInstaller
     frontend_module: HaAnthropicThemeFrontendModule
-    installed_themes: tuple[str, ...]
 
 
 type HaAnthropicThemeConfigEntry = ConfigEntry[HaAnthropicThemeData]

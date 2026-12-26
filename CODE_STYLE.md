@@ -248,7 +248,7 @@ unavoidable, give it the error code and a one-line comment explaining why.
 ## Runtime data and `hass.data`
 
 - Per-entry state lives in `entry.runtime_data: HaAnthropicThemeData`
-  (`models/runtime_data.py`): the theme installer, the frontend module and the installed theme names.
+  (`models/runtime_data.py`): the theme installer and the frontend module.
   `runtime_data` is discarded on unload; the legacy `hass.data[DOMAIN][entry_id]`
   pattern is not, so it is never used.
 - **The one deliberate exception** is `STATIC_PATH_REGISTERED` in

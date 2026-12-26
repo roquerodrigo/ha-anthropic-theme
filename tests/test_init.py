@@ -50,9 +50,9 @@ async def test_setup_installs_and_loads_the_themes(
 ) -> None:
     installed = config_directory / "themes" / DOMAIN
     assert {path.name for path in installed.glob("*.yaml")} == packaged_theme_files()
-    runtime = setup_integration.runtime_data
-    assert runtime.installed_themes
-    assert set(runtime.installed_themes) <= set(hass.data[DATA_THEMES])
+    names = setup_integration.runtime_data.theme_installer.installed_themes
+    assert names
+    assert set(names) <= set(hass.data[DATA_THEMES])
     assert (
         issue_registry.async_get(hass).async_get_issue(DOMAIN, ISSUE_THEMES_NOT_LOADED)
         is None
@@ -110,7 +110,7 @@ async def test_reload_registers_the_module_again(
 async def test_removal_deletes_the_installed_themes(
     hass: HomeAssistant, setup_integration: MockConfigEntry, config_directory: Path
 ) -> None:
-    installed_names = setup_integration.runtime_data.installed_themes
+    installed_names = setup_integration.runtime_data.theme_installer.installed_themes
     assert await hass.config_entries.async_remove(setup_integration.entry_id)
     await hass.async_block_till_done()
     assert not (config_directory / "themes" / DOMAIN).exists()
@@ -250,22 +250,6 @@ async def test_a_setup_that_fails_after_the_install_leaves_no_issue(
     assert issue(hass) is None
 
 
-async def test_removal_succeeds_without_a_configuration_file(
-    hass: HomeAssistant,
-    setup_integration: MockConfigEntry,
-    config_directory: Path,
-    caplog: pytest.LogCaptureFixture,
-) -> None:
-    (config_directory / "configuration.yaml").unlink()
-
-    assert await hass.config_entries.async_remove(setup_integration.entry_id)
-    await hass.async_block_till_done()
-
-    assert not (config_directory / "themes" / DOMAIN).exists()
-    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
-    assert "Error calling entry remove callback" not in caplog.text
-
-
 async def test_changing_the_default_theme_keeps_a_reload_failure(
     hass: HomeAssistant, setup_integration: MockConfigEntry, config_directory: Path
 ) -> None:
@@ -286,3 +270,19 @@ async def test_changing_the_default_theme_keeps_a_reload_failure(
     (config_directory / "configuration.yaml").write_text(THEMES_INCLUDE)
     await reload_themes(hass)
     assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
+
+
+async def test_removal_succeeds_without_a_configuration_file(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    config_directory: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    (config_directory / "configuration.yaml").unlink()
+
+    assert await hass.config_entries.async_remove(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert not (config_directory / "themes" / DOMAIN).exists()
+    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
+    assert "Error calling entry remove callback" not in caplog.text

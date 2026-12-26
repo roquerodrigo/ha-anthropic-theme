@@ -39,7 +39,7 @@ class HaAnthropicThemeFrontendModule:
         """URL the frontend loads the module from, once registered."""
         return self._url
 
-    async def async_register(self) -> str:
+    async def async_register(self) -> None:
         """Serve the module and add it to the frontend's extra modules."""
         if not self._hass.data.get(STATIC_PATH_REGISTERED):
             await self._hass.http.async_register_static_paths(
@@ -53,7 +53,6 @@ class HaAnthropicThemeFrontendModule:
         digest = await self._hass.async_add_executor_job(self._content_digest)
         self._url = f"{STATIC_URL_PATH}/{FRONTEND_MODULE_FILENAME}?v={digest}"
         add_extra_js_url(self._hass, self._url)
-        return self._url
 
     def unregister(self) -> None:
         """Stop loading the module on new frontend sessions."""

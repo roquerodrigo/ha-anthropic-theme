@@ -29,12 +29,12 @@ async def async_get_config_entry_diagnostics(
             "themes_directory": str(HaAnthropicThemeInstaller(hass).target_directory),
             "frontend_module_url": None,
         }
-    runtime = entry.runtime_data
+    theme_installer = entry.runtime_data.theme_installer
     return {
-        "installed_themes": list(runtime.installed_themes),
+        "installed_themes": list(theme_installer.installed_themes),
         "loaded_themes": sorted(
-            set(runtime.installed_themes) & runtime.theme_installer.loaded_themes
+            theme_installer.loaded_themes.intersection(theme_installer.installed_themes)
         ),
-        "themes_directory": str(runtime.theme_installer.target_directory),
-        "frontend_module_url": runtime.frontend_module.url,
+        "themes_directory": str(theme_installer.target_directory),
+        "frontend_module_url": entry.runtime_data.frontend_module.url,
     }

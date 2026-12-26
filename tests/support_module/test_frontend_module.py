@@ -41,13 +41,18 @@ async def test_the_url_follows_the_content(
     hass: HomeAssistant, frontend: None, module_directory: Path
 ) -> None:
     module = HaAnthropicThemeFrontendModule(hass)
-    first = await module.async_register()
+    await module.async_register()
+    first = module.url
+    assert first is not None
     module.unregister()
-    assert await module.async_register() == first
+    await module.async_register()
+    assert module.url == first
     module.unregister()
 
     (module_directory / "ha-anthropic-theme.js").write_text("second")
-    second = await module.async_register()
+    await module.async_register()
+    second = module.url
+    assert second is not None
     assert second != first
     assert second.partition("?")[0] == first.partition("?")[0]
     assert first not in hass.data[DATA_EXTRA_MODULE_URL].urls
@@ -58,7 +63,9 @@ async def test_unregistering_forgets_the_url_and_can_repeat(
     hass: HomeAssistant, frontend: None
 ) -> None:
     module = HaAnthropicThemeFrontendModule(hass)
-    url = await module.async_register()
+    await module.async_register()
+    url = module.url
+    assert url in hass.data[DATA_EXTRA_MODULE_URL].urls
     module.unregister()
     module.unregister()
     assert module.url is None
