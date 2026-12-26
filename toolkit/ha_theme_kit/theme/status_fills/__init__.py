@@ -6,8 +6,8 @@ from ha_theme_kit.theme.status_fills.check import (
     check_status_fills,
     fill_token,
 )
-from ha_theme_kit.theme.status_fills.status_fill_pair import StatusFillPair
-from ha_theme_kit.theme.status_fills.status_fill_report import StatusFillReport
+from ha_theme_kit.theme.status_fills.pair import StatusFillPair
+from ha_theme_kit.theme.status_fills.report import StatusFillReport
 
 __all__ = [
     "DISTANCE_FLOOR",

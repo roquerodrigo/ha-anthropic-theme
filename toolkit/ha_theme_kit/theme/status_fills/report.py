@@ -1,6 +1,6 @@
 from dataclasses import dataclass, field
 
-from ha_theme_kit.theme.status_fills.status_fill_pair import StatusFillPair
+from ha_theme_kit.theme.status_fills.pair import StatusFillPair
 
 
 @dataclass(frozen=True, slots=True)
