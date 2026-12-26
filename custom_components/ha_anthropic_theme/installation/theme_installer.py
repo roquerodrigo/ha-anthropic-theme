@@ -177,9 +177,13 @@ class HaAnthropicThemeInstaller:
                 FRONTEND_DOMAIN, RELOAD_THEMES_SERVICE, blocking=True
             )
         except HomeAssistantError as error:
-            LOGGER.warning("%s", error)
-            return str(error)
-        return None
+            reason = str(error)
+        except OSError as error:
+            reason = f"Failed to reload themes: {error}"
+        else:
+            return None
+        LOGGER.warning("%s", reason)
+        return reason
 
     def _update_issues(
         self, installed: tuple[str, ...], reload_error: str | None
