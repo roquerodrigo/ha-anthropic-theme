@@ -1,4 +1,4 @@
-# Generated from themes-src/anthropic.yaml for frontend 20261125.4.
+# Generated from themes-src/anthropic.yaml for frontend 20261125.7.
 # Do not edit by hand: run `ha-anthropic-theme build`.
 "Anthropic":
   ha-color-primary-05: "#21120c"

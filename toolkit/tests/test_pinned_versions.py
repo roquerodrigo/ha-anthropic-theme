@@ -1,5 +1,6 @@
 import importlib.metadata
 import json
+import tomllib
 from pathlib import Path
 
 import homeassistant.components.frontend
@@ -11,7 +12,7 @@ from ha_theme_kit.inventory.catalog import TokenCatalog
 
 BUMP_HINT = (
     "homeassistant, home-assistant-frontend and pytest-homeassistant move "
-    "together with a catalog re-capture (README: Updating to a new Home Assistant release)"
+    "together with a catalog re-capture (CONTRIBUTING.md: Updating to a new Home Assistant release)"
 )
 
 
@@ -36,6 +37,17 @@ def test_test_harness_targets_the_installed_core() -> None:
     requirements = importlib.metadata.requires("pytest-homeassistant") or []
     pin = find_requirement(requirements, "homeassistant")
     assert installed_core_version() in pin.specifier, BUMP_HINT
+
+
+def test_the_development_group_pins_the_installed_release() -> None:
+    """The harness only pins the habluetooth it patches through its `bluetooth` extra."""
+    pyproject = tomllib.loads((PROJECT_ROOT / "pyproject.toml").read_text())
+    core = installed_core_version()
+    assert {
+        f"homeassistant=={core}",
+        f"home-assistant-frontend=={installed_frontend_version()}",
+        f"pytest-homeassistant[bluetooth]=={core}",
+    } <= set(pyproject["dependency-groups"]["dev"]), BUMP_HINT
 
 
 def test_hacs_manifest_requires_the_installed_core() -> None:
