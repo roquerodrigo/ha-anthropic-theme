@@ -17,7 +17,7 @@ default-groups = ["dev", "lint"]
 dev = [
     "homeassistant==2026.12.3",
     "home-assistant-frontend==20261125.7",
-    "playwright==1.66.0",
+    "playwright==1.66.1",
     "pre-commit==4.7.0",
     "pytest-cov==7.1.0",
     "pytest-homeassistant[bluetooth]==2026.12.3",
