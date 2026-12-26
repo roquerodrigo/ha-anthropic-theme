@@ -82,6 +82,7 @@ async def test_the_module_keeps_its_url(
     )
     response = await (await hass_client_no_auth()).get(url)
     assert response.status == 200
+    assert response.headers["Cache-Control"] == "public, max-age=2678400"
     assert await response.read() == SHIPPED_MODULE
 
 
