@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 import pytest
@@ -41,3 +42,24 @@ def test_no_translation_is_empty(locale: str) -> None:
 
     translations = json.loads((TRANSLATIONS / f"{locale}.json").read_text())
     assert empty_keys(translations) == []
+
+
+def placeholders(tree: dict, prefix: str = "") -> dict[str, set[str]]:
+    found: dict[str, set[str]] = {}
+    for key, value in tree.items():
+        if isinstance(value, dict):
+            found |= placeholders(value, f"{prefix}{key}.")
+        else:
+            found[f"{prefix}{key}"] = set(re.findall(r"\{(\w+)\}", value))
+    return found
+
+
+@pytest.mark.parametrize(
+    "locale",
+    sorted(path.stem for path in TRANSLATIONS.glob("*.json") if path.stem != "en"),
+)
+def test_locales_share_the_english_placeholders(locale: str) -> None:
+    english = json.loads((TRANSLATIONS / "en.json").read_text())
+    other = json.loads((TRANSLATIONS / f"{locale}.json").read_text())
+    assert any(placeholders(english).values())
+    assert placeholders(other) == placeholders(english)
