@@ -7,7 +7,6 @@ are near-white tints by design (the frontend's own sit about ΔE 1.5 apart), so 
 mode is held to these floors.
 """
 
-from dataclasses import dataclass, field
 from itertools import combinations
 
 from ha_theme_kit.color.oklch import hex_to_oklch
@@ -15,34 +14,13 @@ from ha_theme_kit.color.vision import color_distance
 from ha_theme_kit.inventory.catalog import TokenCatalog
 from ha_theme_kit.theme.builder import BuiltTheme
 from ha_theme_kit.theme.mode_colors import PAGE_ROLE, ModeColors
+from ha_theme_kit.theme.status_fills.status_fill_pair import StatusFillPair
+from ha_theme_kit.theme.status_fills.status_fill_report import StatusFillReport
 
 STATUSES = ("danger", "warning", "success")
 FILL_TONES = ("quiet", "normal")
 CHECKED_MODE = "dark"
 DISTANCE_FLOOR = 5.0
-
-
-@dataclass(frozen=True)
-class StatusFillPair:
-    tone: str
-    first: str
-    second: str
-    distance: float
-
-
-@dataclass(frozen=True)
-class StatusFillReport:
-    mode: str
-    background: str | None
-    fills: dict[str, str]
-    darker_than_background: list[str]
-    close_pairs: list[StatusFillPair]
-    unresolved: list[str] = field(default_factory=list)
-    """The background role and fill tokens that do not resolve to a measurable color."""
-
-    @property
-    def passes(self) -> bool:
-        return not self.darker_than_background and not self.close_pairs and not self.unresolved
 
 
 def fill_token(status: str, tone: str) -> str:
