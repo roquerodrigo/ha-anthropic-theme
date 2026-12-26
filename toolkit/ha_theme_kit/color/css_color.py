@@ -21,7 +21,7 @@ MODERN_ARGUMENTS = re.compile(
 )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class CssColor:
     red: float
     green: float

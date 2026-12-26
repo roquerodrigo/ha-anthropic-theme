@@ -42,7 +42,7 @@ FRONTEND_SERIES = (
 )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ChartSettings:
     series: tuple[str, ...] = FRONTEND_SERIES
     chroma_floor: float = CHROMA_FLOOR + 0.005

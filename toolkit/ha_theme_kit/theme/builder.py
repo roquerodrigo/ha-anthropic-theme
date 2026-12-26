@@ -39,7 +39,7 @@ TYPOGRAPHY_TOKENS = {
 }
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class BuiltTheme:
     definition: ThemeDefinition
     base: dict[str, str]

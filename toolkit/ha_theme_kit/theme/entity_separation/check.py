@@ -8,12 +8,13 @@ those neighbours together, so every pair inside a group must keep the separation
 frontend's own palette has.
 """
 
-from dataclasses import dataclass, field
 from itertools import combinations
 
 from ha_theme_kit.color.vision import color_distance
 from ha_theme_kit.inventory.catalog import TokenCatalog
 from ha_theme_kit.theme.builder import BuiltTheme
+from ha_theme_kit.theme.entity_separation.entity_separation_pair import EntitySeparationPair
+from ha_theme_kit.theme.entity_separation.entity_separation_report import EntitySeparationReport
 from ha_theme_kit.theme.mode_colors import ModeColors
 
 COMPETING_GROUPS = (
@@ -25,25 +26,6 @@ COMPETING_GROUPS = (
 )
 DISTANCE_FLOOR = 5.0
 """OKLab ΔE x100: the frontend's closest pair, blue and light-blue, sits 5.1 apart."""
-
-
-@dataclass(frozen=True)
-class EntitySeparationPair:
-    mode: str
-    first: str
-    second: str
-    distance: float
-
-
-@dataclass(frozen=True)
-class EntitySeparationReport:
-    close_pairs: list[EntitySeparationPair]
-    unresolved: list[tuple[str, str]] = field(default_factory=list)
-    """Mode and name of each named color the theme sets that does not resolve to a color."""
-
-    @property
-    def passes(self) -> bool:
-        return not self.close_pairs and not self.unresolved
 
 
 def check_entity_separation(theme: BuiltTheme, catalog: TokenCatalog) -> EntitySeparationReport:

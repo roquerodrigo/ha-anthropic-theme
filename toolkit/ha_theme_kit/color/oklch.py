@@ -5,7 +5,7 @@ from dataclasses import dataclass
 OPAQUE_HEX_COLOR = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Oklch:
     lightness: float
     chroma: float

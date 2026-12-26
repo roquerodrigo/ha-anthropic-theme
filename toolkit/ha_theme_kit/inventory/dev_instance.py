@@ -20,7 +20,7 @@ INTERRUPTED_NAVIGATION = "is interrupted by another navigation"
 LOGGER = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class DevInstance:
     url: str
     username: str

@@ -51,7 +51,7 @@ CHECKED_NAMES = sorted(
 )
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class FormSeparationReport:
     mode: str
     colors: dict[str, str]

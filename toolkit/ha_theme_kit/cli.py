@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ha_theme_kit.exceptions import DuplicateThemeNamesError, UnknownThemesError
 from ha_theme_kit.inventory.catalog import TokenCatalog
 
 if TYPE_CHECKING:
@@ -40,13 +41,6 @@ def command_docs(_arguments: argparse.Namespace) -> int:
     return 0
 
 
-class UnknownThemesError(Exception):
-    def __init__(self, slugs: list[str], available: list[str]) -> None:
-        super().__init__(
-            f"unknown theme {', '.join(slugs)} (available: {', '.join(available) or 'none'})"
-        )
-
-
 def _theme_sources(selected: list[str]) -> list[Path]:
     sources = sorted(THEME_SOURCES.glob("*.yaml"))
     if not selected:
@@ -56,16 +50,6 @@ def _theme_sources(selected: list[str]) -> list[Path]:
     if unknown:
         raise UnknownThemesError(unknown, available)
     return [source for source in sources if source.stem in selected]
-
-
-class DuplicateThemeNamesError(Exception):
-    def __init__(self, sources_by_name: dict[str, list[str]]) -> None:
-        clashes = "; ".join(
-            f"{name!r} in {', '.join(sources)}" for name, sources in sources_by_name.items()
-        )
-        super().__init__(
-            f"theme names must be unique across themes-src (change `name:`): {clashes}"
-        )
 
 
 def _reject_duplicate_theme_names() -> None:

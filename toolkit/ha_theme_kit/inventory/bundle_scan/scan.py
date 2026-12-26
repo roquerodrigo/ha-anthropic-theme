@@ -1,9 +1,10 @@
-import importlib.metadata
-import importlib.util
 import re
 from collections import defaultdict
-from dataclasses import dataclass, field
 from pathlib import Path
+
+from ha_theme_kit.inventory.bundle_scan.bundle_scan import BundleScan
+from ha_theme_kit.inventory.bundle_scan.installed_frontend import installed_frontend_directory
+from ha_theme_kit.inventory.bundle_scan.token_usage import TokenUsage
 
 VAR_REFERENCE = re.compile(r"var\(\s*--([A-Za-z0-9_-]+)\s*(,)?")
 SCRIPT_READ = re.compile(r"getPropertyValue\(\s*[\"'`]--([A-Za-z0-9_-]+)[\"'`]\s*\)")
@@ -11,32 +12,6 @@ DYNAMIC_NAME = re.compile(r"`--([a-z0-9-]+-)\$\{")
 HOST_RULE = re.compile(r"(?<![\w-]):host\s*\{")
 HOST_DECLARATION = re.compile(r"^\s*--([A-Za-z0-9_-]+)\s*:(.*)$", re.DOTALL)
 MAX_FALLBACK_LENGTH = 120
-
-
-@dataclass
-class TokenUsage:
-    chunks: set[str] = field(default_factory=set)
-    fallbacks: set[str] = field(default_factory=set)
-    host_values: set[str] = field(default_factory=set)
-    """Values a component assigns on its own `:host`, which override a theme's value there."""
-
-
-@dataclass
-class BundleScan:
-    usage: dict[str, TokenUsage]
-    dynamic_families: dict[str, int]
-    """Name prefixes the frontend completes at runtime, such as `--state-${domain}-…`."""
-
-
-def installed_frontend_directory() -> Path:
-    spec = importlib.util.find_spec("hass_frontend")
-    if spec is None or spec.origin is None:
-        raise RuntimeError("hass_frontend is not installed; run `uv sync` first")
-    return Path(spec.origin).parent / "frontend_latest"
-
-
-def installed_frontend_version() -> str:
-    return importlib.metadata.version("home-assistant-frontend")
 
 
 def _read_fallback(source: str, start: int) -> str:

@@ -8,7 +8,7 @@ from ha_theme_kit.inventory.dev_instance import DevInstance, chrome_session, ope
 PREVIEWS_DIRECTORY = Path(__file__).resolve().parents[3] / "previews"
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class PreviewShot:
     path: str
     scroll: int = 0

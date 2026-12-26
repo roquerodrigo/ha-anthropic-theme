@@ -40,7 +40,7 @@ EXEMPT = re.compile(r"-(?:disabled|inverted)\b")
 PALETTE_REFERENCE = re.compile(r"var\(--ha-color-(?P<family>[a-z]+)-(?P<step>\d{2})\)")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class SemanticPair:
     foreground: str
     backdrop: str

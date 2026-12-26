@@ -89,7 +89,7 @@ WEATHER_ICON_NEUTRALS = {
 }
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class EntityColorSettings:
     chroma_cap: float = 0.16
     lightness: dict[str, tuple[float, float]] = field(
