@@ -34,6 +34,8 @@ scripts/dev-server         # run Home Assistant at http://localhost:8123 with th
 scripts/ha-anthropic-theme onboard  # first run only: create the test user and add the integration
 ```
 
+To use a port other than 8123, set `HA_DEV_PORT` for both: `HA_DEV_PORT=8124 scripts/dev-server` and `HA_DEV_PORT=8124 scripts/ha-anthropic-theme onboard`. The other commands reach the instance on the port it was onboarded on, unless `HA_DEV_PORT` is set for them too. Do not set the port in `dev/config/configuration.yaml`: Home Assistant only tries it for five minutes and then goes back to the previous one.
+
 `scripts/dev-server` runs Home Assistant with [`dev/config/`](dev/config) and copies `custom_components/ha_anthropic_theme` into it on every start. After a build, restart Home Assistant (from the UI or by restarting `scripts/dev-server`) to see the change. Reloading the integration is not enough: it reinstalls the copy made at the last start.
 
 ## Toolkit commands

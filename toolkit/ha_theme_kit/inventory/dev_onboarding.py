@@ -5,9 +5,12 @@ import secrets
 import urllib.parse
 import urllib.request
 
-from ha_theme_kit.inventory.dev_instance import CREDENTIALS_FILE, DevInstance
+from ha_theme_kit.inventory.dev_instance import (
+    CREDENTIALS_FILE,
+    DevInstance,
+    dev_instance_url,
+)
 
-BASE_URL = "http://localhost:8123"
 USERNAME = "themelab"
 
 
@@ -16,14 +19,15 @@ def _post(path: str, payload: dict, access_token: str | None = None) -> dict:
     if access_token:
         headers["Authorization"] = f"Bearer {access_token}"
     request = urllib.request.Request(
-        BASE_URL + path, data=json.dumps(payload).encode(), headers=headers
+        dev_instance_url() + path, data=json.dumps(payload).encode(), headers=headers
     )
     with urllib.request.urlopen(request) as response:
         return json.loads(response.read() or b"{}")
 
 
 def onboard() -> DevInstance:
-    client_id = f"{BASE_URL}/"
+    base_url = dev_instance_url()
+    client_id = f"{base_url}/"
     password = secrets.token_urlsafe(12)
     created = _post(
         "/api/onboarding/users",
@@ -36,18 +40,18 @@ def onboard() -> DevInstance:
         },
     )
     CREDENTIALS_FILE.write_text(
-        f"HA_DEV_URL={BASE_URL}\nHA_DEV_USERNAME={USERNAME}\nHA_DEV_PASSWORD={password}\n"
+        f"HA_DEV_URL={base_url}\nHA_DEV_USERNAME={USERNAME}\nHA_DEV_PASSWORD={password}\n"
     )
     body = urllib.parse.urlencode(
         {"grant_type": "authorization_code", "code": created["auth_code"], "client_id": client_id}
     ).encode()
-    with urllib.request.urlopen(BASE_URL + "/auth/token", data=body) as response:
+    with urllib.request.urlopen(base_url + "/auth/token", data=body) as response:
         access_token = json.loads(response.read())["access_token"]
     _post("/api/onboarding/core_config", {}, access_token)
     _post("/api/onboarding/analytics", {}, access_token)
     _post(
         "/api/onboarding/integration",
-        {"client_id": client_id, "redirect_uri": f"{BASE_URL}/?auth_callback=1"},
+        {"client_id": client_id, "redirect_uri": f"{base_url}/?auth_callback=1"},
         access_token,
     )
     add_integration(access_token)
