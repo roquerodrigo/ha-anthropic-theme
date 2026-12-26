@@ -66,7 +66,9 @@ It does not bring pytest-cov, which is pinned here for the coverage gate.
   `themes/ha_anthropic_theme/` and reloads (only when a file changed or the frontend lacks
   the themes), instead of injecting themes into `hass.data`. Repair issues cover
   configurations that do not include the themes directory and reloads that fail (for
-  example on an invalid theme elsewhere in the configuration).
+  example on an invalid theme elsewhere in the configuration). Only a reload that works may
+  clear them: `frontend.set_theme` fires `EVENT_THEMES_UPDATED` without reading the
+  configuration again.
 - The integration was published as `ha_themes` before its rename, and that version
   installed the same theme names into `themes/ha_themes/`. Home Assistant keeps either copy
   at random, so the installer deletes that directory on every install.

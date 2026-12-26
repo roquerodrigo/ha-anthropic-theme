@@ -270,8 +270,10 @@ unavoidable, give it the error code and a one-line comment explaining why.
   `homeassistant.helpers.issue_registry`, with ids from `const.py`
   (`ISSUE_THEMES_NOT_LOADED`, `ISSUE_THEMES_RELOAD_FAILED`) used as their
   translation keys. They are not fixable, so there is no `repairs.py` or fix flow:
-  the description tells the user what to change. The installer re-checks them on
-  every `EVENT_THEMES_UPDATED` and clears them on unload and removal.
+  the description tells the user what to change. The installer re-checks them after
+  every reload that works and clears them on unload and removal. `frontend.set_theme` fires
+  `EVENT_THEMES_UPDATED` too, so the installer tells a reload by the themes the frontend
+  holds being replaced.
 - `diagnostics.py` returns `HaAnthropicThemeDiagnosticsPayload`: installed and loaded
   themes, the themes directory and the support module URL. It is also asked for when the
   setup failed, so it reads `runtime_data` only on a loaded entry and reports `None` for
