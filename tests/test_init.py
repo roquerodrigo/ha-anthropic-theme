@@ -16,6 +16,9 @@ from custom_components.ha_anthropic_theme.installation import HaAnthropicThemeIn
 from custom_components.ha_anthropic_theme.installation.theme_installer import (
     PACKAGED_THEMES,
 )
+from custom_components.ha_anthropic_theme.support_module import (
+    HaAnthropicThemeFrontendModule,
+)
 
 if TYPE_CHECKING:
     from pathlib import Path
@@ -227,3 +230,20 @@ async def test_a_theme_file_that_cannot_be_written_explains_the_failed_setup(
     assert entry.reason is not None
     assert "Failed to install the themes" in entry.reason
     assert "disk full" in entry.reason
+
+
+async def test_a_setup_that_fails_after_the_install_leaves_no_issue(
+    hass: HomeAssistant, frontend: None, config_directory: Path
+) -> None:
+    (config_directory / "configuration.yaml").write_text("homeassistant:\n")
+    entry = MockConfigEntry(domain=DOMAIN, data={}, title="Anthropic Theme")
+    entry.add_to_hass(hass)
+    with patch.object(
+        HaAnthropicThemeFrontendModule,
+        "_content_digest",
+        side_effect=FileNotFoundError("ha-anthropic-theme.js"),
+    ):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert issue(hass) is None
