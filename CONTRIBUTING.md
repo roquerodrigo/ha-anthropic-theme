@@ -67,7 +67,7 @@ Read [CODE_STYLE.md](CODE_STYLE.md) before adding or restructuring code.
 
 ## Updating to a new Home Assistant release
 
-1. Bump `homeassistant`, `home-assistant-frontend` and `pytest-homeassistant` (released with the same version as Home Assistant) in `pyproject.toml`, and `homeassistant` in `hacs.json`, then run `uv sync`. Dependabot ignores these three packages. pytest and pytest-asyncio are not pinned here because `pytest-homeassistant` pins them. `toolkit/tests/test_pinned_versions.py` fails until the catalog is captured again.
+1. Bump `homeassistant`, `home-assistant-frontend` (the version that release of Home Assistant pins) and `pytest-homeassistant[bluetooth]` (released with the same version as Home Assistant) in `pyproject.toml`, and `homeassistant` in `hacs.json`, then run `uv sync`. Dependabot ignores these three packages. pytest and pytest-asyncio are not pinned here because `pytest-homeassistant` pins them. `toolkit/tests/test_pinned_versions.py` fails until the catalog is captured again.
 2. Restart `scripts/dev-server` and run `scripts/ha-anthropic-theme catalog`.
 3. Review the diff of `catalog/tokens.json` and of the generated docs: new, removed and changed tokens, and the list of broken references.
 4. Run `scripts/ha-anthropic-theme build --strict`. Unknown tokens point at themes that need updating.
