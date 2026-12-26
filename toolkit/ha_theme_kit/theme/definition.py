@@ -13,7 +13,7 @@ DEFAULT_CORNER_RADIUS = "8px"
 CORNER_RADIUS_PATTERN = re.compile(r"0|(\d+(\.\d+)?|\.\d+)(px|rem|em)")
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ThemeDefinition:
     slug: str
     name: str

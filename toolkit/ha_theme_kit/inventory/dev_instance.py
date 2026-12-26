@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import time
 import urllib.parse
 import urllib.request
@@ -15,12 +16,19 @@ from ha_theme_kit.inventory.local_theme_selection import LocalThemeSelection
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 CREDENTIALS_FILE = PROJECT_ROOT / "dev" / "credentials.env"
+PORT_VARIABLE = "HA_DEV_PORT"
+DEFAULT_PORT = "8123"
 NAVIGATION_ATTEMPTS = 3
 INTERRUPTED_NAVIGATION = "is interrupted by another navigation"
 LOGGER = logging.getLogger(__name__)
 
 
-@dataclass(frozen=True)
+def dev_instance_url() -> str:
+    """Where `scripts/dev-server` listens with the same `HA_DEV_PORT`."""
+    return f"http://localhost:{os.environ.get(PORT_VARIABLE) or DEFAULT_PORT}"
+
+
+@dataclass(frozen=True, slots=True)
 class DevInstance:
     url: str
     username: str
@@ -28,8 +36,10 @@ class DevInstance:
 
     @classmethod
     def from_credentials_file(cls, path: Path = CREDENTIALS_FILE) -> DevInstance:
+        """The port in `HA_DEV_PORT` wins over the one the instance was onboarded on."""
         values = dict(line.split("=", 1) for line in path.read_text().splitlines() if "=" in line)
-        return cls(values["HA_DEV_URL"], values["HA_DEV_USERNAME"], values["HA_DEV_PASSWORD"])
+        url = dev_instance_url() if os.environ.get(PORT_VARIABLE) else values["HA_DEV_URL"]
+        return cls(url, values["HA_DEV_USERNAME"], values["HA_DEV_PASSWORD"])
 
     @property
     def client_id(self) -> str:

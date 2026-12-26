@@ -26,5 +26,5 @@
 - [ ] Version files left untouched: the release pull request bumps `manifest.json`, `pyproject.toml` and `uv.lock`
 - [ ] Code is in English (only `translations/<locale>.json` follows the locale)
 - [ ] All translation locales updated (if user-facing strings changed)
-- [ ] One top-level class per file in the integration
+- [ ] One top-level class per file
 - [ ] README, CONTRIBUTING or CODE_STYLE updated if behavior, architecture or workflow changed

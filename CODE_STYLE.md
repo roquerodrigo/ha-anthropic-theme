@@ -13,22 +13,29 @@ The repository has two halves with different rules:
 
 - **The integration** — `custom_components/ha_anthropic_theme/`, the only code HACS
   installs, and its tests in `tests/`. Every rule in this file applies: ruff `ALL`,
-  strict mypy, the 90 % coverage gate and one top-level class per file.
+  strict mypy and the 90 % coverage gate.
 - **The toolkit** — `toolkit/ha_theme_kit/`, development tooling that is never shipped,
   run through `scripts/ha-anthropic-theme`. It keeps a lighter ruleset
-  (`toolkit/ruff.toml`), is not type-checked by mypy, may group closely related classes
-  in one module, and its tests in `toolkit/tests/` run with the rest but do not count
-  toward the coverage gate.
-  The language, naming, docstring, comment, import and logging rules still apply.
+  (`toolkit/ruff.toml`), is not type-checked by mypy, and its tests in `toolkit/tests/`
+  run with the rest but do not count toward the coverage gate.
+  The language, naming, comment and logging rules and one top-level class per file still
+  apply. It imports with absolute paths (`from ha_theme_kit.color.oklch import …`).
   - `color/` — OKLCH conversion, CSS color parsing, palettes and color-vision checks.
-  - `inventory/` — token capture in Google Chrome against the dev instance, the token
-    catalog and the generated reference docs.
+  - `inventory/` — token capture in Google Chrome against the dev instance
+    (`browser_capture/`), the scan of the shipped frontend (`bundle_scan/`), the token
+    catalog (`catalog/`) and the generated reference docs.
   - `theme/` — theme definitions from `themes-src/`, roles, palette resolution,
-    contrast validation, the builder and the YAML writer.
+    contrast validation, the builder and the YAML writer. A check that reports with more
+    than one class is a package (`entity_separation/`, `status_fills/`).
+  - `exceptions/` — errors the command line reports as a usage problem.
   - `support/ha-anthropic-theme.js` — source of the support module the builder copies
     into the integration.
   - `cli.py` — the `catalog`, `onboard`, `docs`, `build`, `palette` and `preview`
     commands behind `scripts/ha-anthropic-theme`.
+
+  Its dataclasses are `frozen=True, slots=True`, except the ones filled in while they are
+  collected (`TokenUsage`, `TokenEntry`), which have only slots. They may load themselves
+  from their own file or section (`TokenCatalog.load`, `ChartSettings.from_document`).
 
 Generated files — `custom_components/ha_anthropic_theme/themes/*.yaml`,
 `custom_components/ha_anthropic_theme/frontend/ha-anthropic-theme.js`, `catalog/`,
@@ -80,39 +87,40 @@ Assistant developer documentation and update this file in the same change.
 
 | Module | Responsibility |
 |---|---|
-| `__init__.py` | Entry lifecycle: `async_setup_entry` installs the themes, registers the support module and stores `HaAnthropicThemeData`; `async_unload_entry` stops loading the module and clears the repair issues but keeps the theme files; `async_remove_entry` deletes the theme files when the integration is removed. |
-| `theme_installer.py` | `HaAnthropicThemeInstaller` mirrors the packaged `themes/*.yaml` into `<config>/themes/ha_anthropic_theme/`, reloads the frontend themes only when a file changed or a theme is not served yet, and owns the repair issues. |
-| `frontend_module.py` | `HaAnthropicThemeFrontendModule` serves `frontend/ha-anthropic-theme.js` on a static path and adds it with `add_extra_js_url` under a content-hash URL. |
+| `__init__.py` | Entry lifecycle: `async_setup_entry` installs the themes, registers the support module and stores `HaAnthropicThemeData`; unloading stops loading the module and clears the repair issues but keeps the theme files; `async_remove_entry` deletes the theme files when the integration is removed. |
 | `config_flow.py` | `HaAnthropicThemeFlowHandler`: a single `user` confirmation step with no data. |
-| `diagnostics.py` | `async_get_config_entry_diagnostics` returns `HaAnthropicThemeDiagnosticsPayload`. |
 | `const.py` | `LOGGER`, `DOMAIN`, paths, file names and the repair issue ids. |
-| `data/` | `HaAnthropicThemeData` (`runtime.py`), `HaAnthropicThemeDiagnosticsPayload` (`diagnostics_payload.py`) and the `HaAnthropicThemeConfigEntry` alias in `__init__.py`. |
+| `diagnostics.py` | `async_get_config_entry_diagnostics` returns `HaAnthropicThemeDiagnosticsPayload`. |
+| `installation/` | `HaAnthropicThemeInstaller` (`theme_installer.py`) mirrors the packaged `themes/*.yaml` into `<config>/themes/ha_anthropic_theme/`, reloads the frontend themes only when a file changed or a theme is not served yet, and owns the repair issues. |
+| `support_module/` | `HaAnthropicThemeFrontendModule` (`frontend_module.py`) serves `frontend/ha-anthropic-theme.js` on a static path and adds it with `add_extra_js_url` under a content-hash URL. |
+| `models/` | `HaAnthropicThemeData` and the `HaAnthropicThemeConfigEntry` alias (`runtime_data.py`), and `HaAnthropicThemeDiagnosticsPayload` (`diagnostics/`). |
 | `themes/`, `frontend/` | Generated by `scripts/ha-anthropic-theme build`. |
 | `translations/`, `brand/` | Locales and brand assets. |
 
 ## File organization
 
-- **One top-level class per file in the integration — including TypedDicts and
-  dataclasses.** Multiple semantically related classes get grouped into a package
-  directory with one class per submodule and an `__init__.py` re-exporting the public
-  symbols.
-  - Example: `data/` contains `runtime.py` (`HaAnthropicThemeData`) and
-    `diagnostics_payload.py` (`HaAnthropicThemeDiagnosticsPayload`), plus an `__init__.py`
-    that re-exports them. A new shared TypedDict or dataclass gets its own file
-    there — a flat multi-class `data.py` is not a valid layout.
-  - **Relaxations**: a TypedDict or `type` alias consumed by a single module
-    may live in that consuming module instead of its own file, and leaf
-    dataclasses that describe fragments of the same payload may share one
-    module. The package-with-one-class-per-submodule layout remains the
-    default the moment a shape is shared across modules.
-- **`type` aliases are the exception: they live in `data/__init__.py`**
-  alongside the re-exports (`HaAnthropicThemeConfigEntry`), not in their own files.
-- **Helper functions** may live in the same file as the single class that uses
-  them; prefer private methods or `@staticmethod`s on that class
-  (`HaAnthropicThemeInstaller._read_packaged_theme_names`).
-- **`__init__.py` of the integration package** holds only the entry lifecycle
-  hooks Home Assistant calls (`async_setup_entry`, `async_unload_entry`,
-  `async_remove_entry`) and delegates the work to the classes above.
+- **The root of the integration holds only the modules Home Assistant looks up by name**
+  (`__init__.py`, `config_flow.py`, `diagnostics.py`), plus `const.py`. Everything else
+  lives in a package named after its concept.
+- **One top-level class per file, with no exceptions**, TypedDicts, dataclasses and
+  exceptions included, in the integration and in the toolkit.
+- Group by concept, then by kind. Split a package that starts to mix two subjects.
+- A package re-exports in `__init__.py` what the outside uses, and the rest of the code
+  imports from the package.
+- A helper function lives in the file of the class that uses it, preferably as a private
+  method or `@staticmethod` (`HaAnthropicThemeInstaller._read_packaged_theme_names`), or
+  in a file named after what it does. `type` aliases live next to the model they describe.
+- **`__init__.py` of the integration package** holds only the entry lifecycle hooks Home
+  Assistant calls (`async_setup_entry`, `async_unload_entry`, `async_remove_entry`) and
+  delegates the work to the classes above. `async_setup_entry` registers with
+  `entry.async_on_unload` how to undo a step before taking it: those callbacks also run
+  when the setup fails, and `async_unload_entry` does not.
+
+## Models
+
+- A model is a **clean value**: `@dataclass(frozen=True, slots=True)` with fields, and at
+  most properties that only read them. No conversion, I/O or Home Assistant inside it.
+- `TypedDict` only for what really is JSON, such as the diagnostics.
 
 ## Entities
 
@@ -122,8 +130,8 @@ The integration ships no entity platform. If one is ever added:
   `EntityDescription` subclass with callable fields like `value_fn`; encode the
   behaviour in the entity's own class via `@property` and class-level `_attr_*`
   constants. Name it `HaAnthropicTheme<Name><Platform>`.
-- **Entity icons live in `icons.json`**
-  (`entity.<platform>.<translation_key>.default`), not in `_attr_icon`.
+- **Everything that describes an entity is declared in its class**, the icon included:
+  `_attr_icon` when it is fixed, an `icon` property when it follows the state.
 - Entity names go under `entity.<platform>.<key>.name` in the translations.
 
 ## Naming
@@ -145,11 +153,9 @@ Banned: `typing.Any`, `object` as a value type, bare `dict` / `list` / `tuple` /
 
 Required:
 
-- `TypedDict` for known dict / JSON shapes (`HaAnthropicThemeDiagnosticsPayload` in
-  `data/diagnostics_payload.py`).
-- `@dataclass` for structured records (`HaAnthropicThemeData` in `data/runtime.py`).
+- Frozen dataclasses for the models and `TypedDict` for JSON (see "Models").
 - Named `type` aliases for shared shapes — `HaAnthropicThemeConfigEntry` in
-  `data/__init__.py`.
+  `models/runtime_data.py`.
 - `frozenset[str]` / `tuple[str, ...]` for fixed string collections
   (`HaAnthropicThemeInstaller.loaded_themes`, `installed_themes`).
 - `HassKey[T]` for any value kept in `hass.data`, so reads and writes are typed.
@@ -163,9 +169,9 @@ unavoidable, give it the error code and a one-line comment explaining why.
 
 ## Properties and `__init__`
 
-- **Always prefer `@property`** over assigning `_attr_*` values in `__init__`.
-  Properties are computed lazily from backing fields
-  (`HaAnthropicThemeInstaller.target_directory`, `HaAnthropicThemeFrontendModule.url`).
+- **A fixed value is a constant of the class; a value that can change is a `@property`**
+  that reads a private field or computes it (`HaAnthropicThemeInstaller.target_directory`,
+  `HaAnthropicThemeFrontendModule.url`). Never assign `_attr_*` in `__init__` or in a method.
 - When the body of `__init__` would only call `super().__init__(...)`, omit
   `__init__` entirely and let Python inherit the parent.
 - Class-level constants like `VERSION = 1` on the config flow are fine — they
@@ -173,22 +179,11 @@ unavoidable, give it the error code and a one-line comment explaining why.
 
 ## Imports
 
-- Always start every module with `from __future__ import annotations` so type
-  hints become lazy strings and the runtime cost of `if TYPE_CHECKING` imports
-  is zero.
-- Same-package relative imports (`from .module import …`) are the default.
-- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`):
-
-  ```python
-  from __future__ import annotations
-  from typing import TYPE_CHECKING
-
-  if TYPE_CHECKING:
-      from homeassistant.core import HomeAssistant
-
-      from .data import HaAnthropicThemeConfigEntry
-  ```
-
+- No `from __future__ import annotations`. Python 3.14 evaluates annotations only when they
+  are read, so a name imported under `TYPE_CHECKING` needs no quotes.
+- Relative imports (`from .module import …`, `from ..const import …`) are the convention
+  inside the integration, and `TID252` is ignored for the whole project.
+- Move type-only imports into a `TYPE_CHECKING` block (Ruff `TC001`/`TC003`).
 - `noqa` comments are reserved for unavoidable framework constraints (e.g.
   `# noqa: ARG001` for HA-framework callback parameters that must exist but go
   unused). Document the reason inline if non-obvious. Never silence to "make
@@ -245,17 +240,19 @@ unavoidable, give it the error code and a one-line comment explaining why.
   `translation_domain=DOMAIN`, a `translation_key` and placeholders, and put the
   message under `exceptions.<key>.message` (`install_failed` in
   `async_setup_entry`: "Failed to install the themes into {directory}: {error}").
+- `write_utf8_file_atomic` reports a failed write as `WriteError`, a
+  `HomeAssistantError`, not as an `OSError`: catch both around it.
 - Problems the user has to fix outside the integration are repair issues, not
   exceptions (see below).
 
 ## Runtime data and `hass.data`
 
-- Per-entry state lives in `entry.runtime_data: HaAnthropicThemeData` (`data/runtime.py`):
-  the theme installer, the frontend module and the installed theme names.
+- Per-entry state lives in `entry.runtime_data: HaAnthropicThemeData`
+  (`models/runtime_data.py`): the theme installer and the frontend module.
   `runtime_data` is discarded on unload; the legacy `hass.data[DOMAIN][entry_id]`
   pattern is not, so it is never used.
 - **The one deliberate exception** is `STATIC_PATH_REGISTERED` in
-  `frontend_module.py`, a `HassKey[bool]` in `hass.data`. Static routes cannot be
+  `support_module/frontend_module.py`, a `HassKey[bool]` in `hass.data`. Static routes cannot be
   removed from the running HTTP server, so whether the module's path is registered
   is process-wide state that outlives any config entry and must survive a reload.
   Do not "fix" it into `runtime_data`, and do not add other `hass.data` state.
@@ -273,17 +270,22 @@ unavoidable, give it the error code and a one-line comment explaining why.
   `homeassistant.helpers.issue_registry`, with ids from `const.py`
   (`ISSUE_THEMES_NOT_LOADED`, `ISSUE_THEMES_RELOAD_FAILED`) used as their
   translation keys. They are not fixable, so there is no `repairs.py` or fix flow:
-  the description tells the user what to change. The installer re-checks them on
-  every `EVENT_THEMES_UPDATED` and clears them on unload and removal.
+  the description tells the user what to change. The installer re-checks them after
+  every reload that works and clears them on unload and removal. `frontend.set_theme` fires
+  `EVENT_THEMES_UPDATED` too, so the installer tells a reload by the themes the frontend
+  holds being replaced.
 - `diagnostics.py` returns `HaAnthropicThemeDiagnosticsPayload`: installed and loaded
-  themes, the themes directory and the support module URL. None of it is
+  themes, the themes directory and the support module URL. It is also asked for when the
+  setup failed, so it reads `runtime_data` only on a loaded entry and reports `None` for
+  what only a loaded entry knows. None of it is
   sensitive, so nothing is redacted. A sensitive field added later goes through
   `async_redact_data` with a `TO_REDACT: frozenset[str]` constant.
 
 ## Translations
 
 - Two locales: `en.json` and `pt-BR.json`. `tests/test_translations.py`
-  parametrizes over every locale and fails if their nested key sets diverge.
+  parametrizes over every locale and fails if their nested key sets diverge or a value is
+  empty.
 - Flow strings live under `config.step.<step_id>` and `config.abort.<reason>`;
   repair issues under `issues.<issue_id>`; exception messages under
   `exceptions.<translation_key>.message`.
@@ -294,13 +296,14 @@ The Home Assistant version is pinned in four places that move together:
 
 1. `homeassistant` in `pyproject.toml`.
 2. `home-assistant-frontend` in `pyproject.toml`.
-3. `pytest-homeassistant` in `pyproject.toml`, released by Home Assistant core
-   with the same version number and pinning that `homeassistant`.
+3. `pytest-homeassistant[bluetooth]` in `pyproject.toml`, released by Home Assistant core
+   with the same version number and pinning that `homeassistant`. The `bluetooth` extra
+   pins the `habluetooth` the harness patches.
 4. `homeassistant` in `hacs.json`, the minimum core HACS installs on.
 
 `toolkit/tests/test_pinned_versions.py` fails while any of them or
-`catalog/tokens.json` disagree with the installed packages. `CLAUDE.md` describes
-the bump procedure.
+`catalog/tokens.json` disagree with the installed packages. CONTRIBUTING.md → Updating to
+a new Home Assistant release describes the bump procedure.
 
 ## HACS publishing requirements
 
@@ -440,7 +443,9 @@ and `CHANGELOG.md`:
   these four commands — running it or running the commands directly is
   equivalent; the wrapper exists so CI, docs and local habits share one
   source of truth.
-- Tests live in `tests/`, mirroring the production layout. The 90 % coverage
+- Tests live in `tests/`, mirroring the production layout. `tests/test_compatibility.py`
+  pins what existing installations rely on, as literal values: a change there needs a
+  migration. The 90 % coverage
   gate (`pyproject.toml`, `[tool.pytest.ini_options]`) prevents untested code
   from sneaking in. When a test
   exercises a state that is impossible under the new types, update or remove

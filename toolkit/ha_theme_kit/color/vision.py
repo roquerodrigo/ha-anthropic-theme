@@ -80,7 +80,7 @@ def worst_adjacent_normal_distance(palette: list[str]) -> float:
     return min(color_distance(first, second) for first, second in pairwise(palette))
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class CategoricalReport:
     mode: str
     outside_lightness_band: list[str]

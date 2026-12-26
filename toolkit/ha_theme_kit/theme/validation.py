@@ -16,7 +16,7 @@ from ha_theme_kit.theme.token_readers import unread_role_tokens
 from ha_theme_kit.theme.track_contrast import measure_track_pairs
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class ValidationReport:
     unknown_tokens: list[str]
     contrast: list[ContrastResult]

@@ -1,5 +1,3 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
@@ -16,7 +14,7 @@ from custom_components.ha_anthropic_theme.const import (
     ISSUE_THEMES_NOT_LOADED,
     ISSUE_THEMES_RELOAD_FAILED,
 )
-from custom_components.ha_anthropic_theme.theme_installer import (
+from custom_components.ha_anthropic_theme.installation import (
     HaAnthropicThemeInstaller,
 )
 
@@ -38,8 +36,9 @@ async def test_missing_themes_include_raises_a_repair_issue(
     hass: HomeAssistant, frontend: None, config_directory: Path
 ) -> None:
     (config_directory / "configuration.yaml").write_text("homeassistant:\n")
-    installed = await HaAnthropicThemeInstaller(hass).async_install()
-    assert installed
+    installer = HaAnthropicThemeInstaller(hass)
+    await installer.async_install()
+    assert installer.installed_themes == ("Anthropic",)
     repair = issue(hass)
     assert repair is not None
     assert repair.translation_placeholders == {
@@ -105,11 +104,11 @@ async def test_unchanged_files_with_loaded_themes_skip_the_reload(
     await installer.async_install()
     theme_reloads = async_capture_events(hass, EVENT_THEMES_UPDATED)
 
-    installed = await installer.async_install()
+    await installer.async_install()
 
     await hass.async_block_till_done()
     assert theme_reloads == []
-    assert set(installed) <= installer.loaded_themes
+    assert set(installer.installed_themes) <= installer.loaded_themes
     assert issue(hass) is None
 
 
@@ -117,15 +116,15 @@ async def test_unchanged_files_missing_from_the_frontend_are_reloaded(
     hass: HomeAssistant, frontend: None, config_directory: Path
 ) -> None:
     installer = HaAnthropicThemeInstaller(hass)
-    installed = await installer.async_install()
-    hass.data[DATA_THEMES].pop(installed[0])
+    await installer.async_install()
+    hass.data[DATA_THEMES].pop(installer.installed_themes[0])
     theme_reloads = async_capture_events(hass, EVENT_THEMES_UPDATED)
 
     await installer.async_install()
 
     await hass.async_block_till_done()
     assert len(theme_reloads) == 1
-    assert installed[0] in installer.loaded_themes
+    assert installer.installed_themes[0] in installer.loaded_themes
 
 
 async def test_uninstall_logs_files_it_cannot_remove(
@@ -236,3 +235,58 @@ async def test_uninstall_removes_the_reload_failure_issue(
 
 async def test_loaded_themes_is_empty_without_the_frontend(hass: HomeAssistant) -> None:
     assert HaAnthropicThemeInstaller(hass).loaded_themes == frozenset()
+
+
+async def test_a_write_that_fails_keeps_the_copy_of_the_previous_domain(
+    hass: HomeAssistant, frontend: None, config_directory: Path
+) -> None:
+    installer = HaAnthropicThemeInstaller(hass)
+    previous = installer.previous_target_directory
+    previous.mkdir(parents=True)
+    (previous / "anthropic.yaml").write_text("Anthropic: {}\n")
+
+    with (
+        patch.object(AtomicWriter, "commit", side_effect=OSError("disk full")),
+        pytest.raises(WriteError),
+    ):
+        await installer.async_install()
+
+    assert (previous / "anthropic.yaml").read_text() == "Anthropic: {}\n"
+
+
+async def test_a_previous_copy_that_cannot_be_removed_is_reported_once(
+    hass: HomeAssistant,
+    frontend: None,
+    config_directory: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    installer = HaAnthropicThemeInstaller(hass)
+    await installer.async_install()
+    previous = installer.previous_target_directory
+    previous.mkdir()
+    (previous / "anthropic.yaml").write_text("Anthropic: {}\n")
+    theme_reloads = async_capture_events(hass, EVENT_THEMES_UPDATED)
+
+    with patch("os.unlink", side_effect=PermissionError("read-only")):
+        await installer.async_install()
+
+    await hass.async_block_till_done()
+    assert "Could not remove" in caplog.text
+    assert f"Removed {previous}" not in caplog.text
+    assert theme_reloads == []
+
+
+async def test_a_reload_without_a_configuration_file_is_a_reload_failure(
+    hass: HomeAssistant, frontend: None, config_directory: Path
+) -> None:
+    (config_directory / "configuration.yaml").unlink()
+    installer = HaAnthropicThemeInstaller(hass)
+
+    await installer.async_install()
+
+    failure = issue(hass, ISSUE_THEMES_RELOAD_FAILED)
+    assert failure is not None
+    assert failure.translation_placeholders is not None
+    error = failure.translation_placeholders["error"]
+    assert error.startswith("Failed to reload themes: ")
+    assert "configuration.yaml" in error

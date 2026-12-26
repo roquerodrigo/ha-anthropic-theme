@@ -34,7 +34,7 @@ FRONTEND_LOUD_STEPS: dict[str, dict[str, tuple[str, str, str]]] = {
 """Family, resting step and hover step of each loud fill; active repeats the resting step."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class LoudFill:
     resting_step: str
     hover_step: str

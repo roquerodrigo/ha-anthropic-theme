@@ -48,10 +48,12 @@ last tested theme selected and dark mode on automatic.
 
 ## Bumping the Home Assistant version
 
-Pinned in four places that must move together: `homeassistant`,
-`home-assistant-frontend` and `pytest-homeassistant` (released by Home Assistant core with
-the same version number) in `pyproject.toml`, and `homeassistant` in `hacs.json`. Then re-capture the catalog and review the frontend copies
-kept by hand (CONTRIBUTING.md → Updating to a new Home Assistant release). Dependabot ignores the
+The repository runs on the latest stable Home Assistant, pinned in four places that must
+move together: `homeassistant`, `home-assistant-frontend` and
+`pytest-homeassistant[bluetooth]` (released by Home Assistant core with the same version
+number) in `pyproject.toml`, and `homeassistant` in `hacs.json`. Then re-capture the
+catalog and review the frontend copies kept by hand (CONTRIBUTING.md → Updating to a new
+Home Assistant release). Dependabot ignores the
 three packages, and `toolkit/tests/test_pinned_versions.py` fails while any of the four
 pins or `catalog/tokens.json` disagree with the installed packages. pytest and pytest-asyncio
 come exact-pinned from `pytest-homeassistant`; do not pin them again in `pyproject.toml`.
@@ -64,7 +66,9 @@ It does not bring pytest-cov, which is pinned here for the coverage gate.
   `themes/ha_anthropic_theme/` and reloads (only when a file changed or the frontend lacks
   the themes), instead of injecting themes into `hass.data`. Repair issues cover
   configurations that do not include the themes directory and reloads that fail (for
-  example on an invalid theme elsewhere in the configuration).
+  example on an invalid theme elsewhere in the configuration). Only a reload that works may
+  clear them: `frontend.set_theme` fires `EVENT_THEMES_UPDATED` without reading the
+  configuration again.
 - The integration was published as `ha_themes` before its rename, and that version
   installed the same theme names into `themes/ha_themes/`. Home Assistant keeps either copy
   at random, so the installer deletes that directory on every install.
@@ -75,3 +79,6 @@ It does not bring pytest-cov, which is pinned here for the coverage gate.
 - Static routes cannot be removed from the running HTTP server, so whether the module's
   path is registered is process-wide state kept under a `HassKey`, the one deliberate use of
   `hass.data`.
+- `tests/test_compatibility.py` holds, as literal values, what installations already rely on:
+  the domain, the theme name and file, the module URL, the repair issue ids and the removal
+  of the previous domain's copy. Do not adapt it to a change; give the change a migration.

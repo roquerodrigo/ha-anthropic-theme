@@ -44,7 +44,7 @@ DISABLED_FIELD_SHARE = 0.5
 recognizable as fields while reading as inactive."""
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class FrontendLayering:
     anchors: dict[str, str]
     steps: dict[str, tuple[str, str]]

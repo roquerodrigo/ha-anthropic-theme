@@ -1,7 +1,5 @@
 """Config flow for ha_anthropic_theme."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 import probatio

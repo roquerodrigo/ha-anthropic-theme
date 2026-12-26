@@ -1,26 +1,40 @@
 """Diagnostics support for ha_anthropic_theme."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
+
+from homeassistant.config_entries import ConfigEntryState
+
+from .installation import HaAnthropicThemeInstaller
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import HaAnthropicThemeConfigEntry, HaAnthropicThemeDiagnosticsPayload
+    from .models import HaAnthropicThemeConfigEntry, HaAnthropicThemeDiagnosticsPayload
 
 
 async def async_get_config_entry_diagnostics(
-    hass: HomeAssistant,  # noqa: ARG001 -- part of the signature Home Assistant calls
+    hass: HomeAssistant,
     entry: HaAnthropicThemeConfigEntry,
 ) -> HaAnthropicThemeDiagnosticsPayload:
-    """Report which themes are installed and whether the frontend loads them."""
-    runtime = entry.runtime_data
+    """
+    Report which themes are installed and whether the frontend loads them.
+
+    Diagnostics are also asked for when the setup failed, and the runtime data only
+    exists on a loaded entry.
+    """
+    if entry.state is not ConfigEntryState.LOADED:
+        return {
+            "installed_themes": None,
+            "loaded_themes": None,
+            "themes_directory": str(HaAnthropicThemeInstaller(hass).target_directory),
+            "frontend_module_url": None,
+        }
+    theme_installer = entry.runtime_data.theme_installer
     return {
-        "installed_themes": list(runtime.installed_themes),
+        "installed_themes": list(theme_installer.installed_themes),
         "loaded_themes": sorted(
-            set(runtime.installed_themes) & runtime.theme_installer.loaded_themes
+            theme_installer.loaded_themes.intersection(theme_installer.installed_themes)
         ),
-        "themes_directory": str(runtime.theme_installer.target_directory),
-        "frontend_module_url": runtime.frontend_module.url or "",
+        "themes_directory": str(theme_installer.target_directory),
+        "frontend_module_url": entry.runtime_data.frontend_module.url,
     }

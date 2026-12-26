@@ -7,7 +7,7 @@ CORE_PALETTE = re.compile(r"^--ha-color-(black|white|(?P<family>[a-z]+)-\d+)$")
 NAMED_COLORS = frozenset({*FRONTEND_NAMED_HUES, *NEUTRAL_NAMES["light"], "black", "white"})
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True, slots=True)
 class Classification:
     layer: str
     group: str

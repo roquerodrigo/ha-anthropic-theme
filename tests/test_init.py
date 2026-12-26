@@ -1,8 +1,7 @@
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 from unittest.mock import patch
 
+from atomicwrites import AtomicWriter
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL, DATA_THEMES
 from homeassistant.config_entries import ConfigEntryDisabler, ConfigEntryState
 from homeassistant.helpers import issue_registry
@@ -13,14 +12,18 @@ from custom_components.ha_anthropic_theme.const import (
     ISSUE_THEMES_NOT_LOADED,
     ISSUE_THEMES_RELOAD_FAILED,
 )
-from custom_components.ha_anthropic_theme.theme_installer import (
+from custom_components.ha_anthropic_theme.installation import HaAnthropicThemeInstaller
+from custom_components.ha_anthropic_theme.installation.theme_installer import (
     PACKAGED_THEMES,
-    HaAnthropicThemeInstaller,
+)
+from custom_components.ha_anthropic_theme.support_module import (
+    HaAnthropicThemeFrontendModule,
 )
 
 if TYPE_CHECKING:
     from pathlib import Path
 
+    import pytest
     from homeassistant.core import HomeAssistant
 
 
@@ -47,9 +50,9 @@ async def test_setup_installs_and_loads_the_themes(
 ) -> None:
     installed = config_directory / "themes" / DOMAIN
     assert {path.name for path in installed.glob("*.yaml")} == packaged_theme_files()
-    runtime = setup_integration.runtime_data
-    assert runtime.installed_themes
-    assert set(runtime.installed_themes) <= set(hass.data[DATA_THEMES])
+    names = setup_integration.runtime_data.theme_installer.installed_themes
+    assert names
+    assert set(names) <= set(hass.data[DATA_THEMES])
     assert (
         issue_registry.async_get(hass).async_get_issue(DOMAIN, ISSUE_THEMES_NOT_LOADED)
         is None
@@ -107,7 +110,7 @@ async def test_reload_registers_the_module_again(
 async def test_removal_deletes_the_installed_themes(
     hass: HomeAssistant, setup_integration: MockConfigEntry, config_directory: Path
 ) -> None:
-    installed_names = setup_integration.runtime_data.installed_themes
+    installed_names = setup_integration.runtime_data.theme_installer.installed_themes
     assert await hass.config_entries.async_remove(setup_integration.entry_id)
     await hass.async_block_till_done()
     assert not (config_directory / "themes" / DOMAIN).exists()
@@ -213,3 +216,73 @@ async def test_removing_an_entry_that_failed_setup_leaves_nothing_behind(
 
     assert set(hass.data[DATA_EXTRA_MODULE_URL].urls) == modules_before
     assert not (config_directory / "themes" / DOMAIN).exists()
+
+
+async def test_a_theme_file_that_cannot_be_written_explains_the_failed_setup(
+    hass: HomeAssistant, frontend: None
+) -> None:
+    entry = MockConfigEntry(domain=DOMAIN, data={}, title="Anthropic Theme")
+    entry.add_to_hass(hass)
+    with patch.object(AtomicWriter, "commit", side_effect=OSError("disk full")):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert entry.error_reason_translation_key == "install_failed"
+    assert entry.reason is not None
+    assert "Failed to install the themes" in entry.reason
+    assert "disk full" in entry.reason
+
+
+async def test_a_setup_that_fails_after_the_install_leaves_no_issue(
+    hass: HomeAssistant, frontend: None, config_directory: Path
+) -> None:
+    (config_directory / "configuration.yaml").write_text("homeassistant:\n")
+    entry = MockConfigEntry(domain=DOMAIN, data={}, title="Anthropic Theme")
+    entry.add_to_hass(hass)
+    with patch.object(
+        HaAnthropicThemeFrontendModule,
+        "_content_digest",
+        side_effect=FileNotFoundError("ha-anthropic-theme.js"),
+    ):
+        assert not await hass.config_entries.async_setup(entry.entry_id)
+
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    assert issue(hass) is None
+
+
+async def test_changing_the_default_theme_keeps_a_reload_failure(
+    hass: HomeAssistant, setup_integration: MockConfigEntry, config_directory: Path
+) -> None:
+    (config_directory / "configuration.yaml").write_text(
+        "frontend:\n  themes:\n    Broken: 12\n"
+    )
+    next((config_directory / "themes" / DOMAIN).glob("*.yaml")).write_text("Old: {}\n")
+    assert await hass.config_entries.async_reload(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    for name in ("Anthropic", "default"):
+        await hass.services.async_call(
+            "frontend", "set_theme", {"name": name}, blocking=True
+        )
+        await hass.async_block_till_done()
+    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is not None
+
+    (config_directory / "configuration.yaml").write_text(THEMES_INCLUDE)
+    await reload_themes(hass)
+    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
+
+
+async def test_removal_succeeds_without_a_configuration_file(
+    hass: HomeAssistant,
+    setup_integration: MockConfigEntry,
+    config_directory: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    (config_directory / "configuration.yaml").unlink()
+
+    assert await hass.config_entries.async_remove(setup_integration.entry_id)
+    await hass.async_block_till_done()
+
+    assert not (config_directory / "themes" / DOMAIN).exists()
+    assert issue(hass, ISSUE_THEMES_RELOAD_FAILED) is None
+    assert "Error calling entry remove callback" not in caplog.text

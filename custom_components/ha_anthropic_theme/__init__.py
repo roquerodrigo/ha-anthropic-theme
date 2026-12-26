@@ -1,20 +1,19 @@
 """Anthropic Theme integration for Home Assistant."""
 
-from __future__ import annotations
-
 from typing import TYPE_CHECKING
 
 from homeassistant.exceptions import ConfigEntryError
+from homeassistant.util.file import WriteError
 
 from .const import DOMAIN
-from .data import HaAnthropicThemeData
-from .frontend_module import HaAnthropicThemeFrontendModule
-from .theme_installer import HaAnthropicThemeInstaller
+from .installation import HaAnthropicThemeInstaller
+from .models import HaAnthropicThemeData
+from .support_module import HaAnthropicThemeFrontendModule
 
 if TYPE_CHECKING:
     from homeassistant.core import HomeAssistant
 
-    from .data import HaAnthropicThemeConfigEntry
+    from .models import HaAnthropicThemeConfigEntry
 
 
 async def async_setup_entry(
@@ -22,9 +21,10 @@ async def async_setup_entry(
 ) -> bool:
     """Install the themes and load the support module on every frontend page."""
     theme_installer = HaAnthropicThemeInstaller(hass)
+    entry.async_on_unload(theme_installer.clear_issues)
     try:
-        installed_themes = await theme_installer.async_install()
-    except OSError as error:
+        await theme_installer.async_install()
+    except (OSError, WriteError) as error:
         raise ConfigEntryError(
             translation_domain=DOMAIN,
             translation_key="install_failed",
@@ -34,11 +34,10 @@ async def async_setup_entry(
             },
         ) from error
     frontend_module = HaAnthropicThemeFrontendModule(hass)
+    entry.async_on_unload(frontend_module.unregister)
     await frontend_module.async_register()
     entry.runtime_data = HaAnthropicThemeData(
-        theme_installer=theme_installer,
-        frontend_module=frontend_module,
-        installed_themes=installed_themes,
+        theme_installer=theme_installer, frontend_module=frontend_module
     )
     entry.async_on_unload(theme_installer.async_watch_theme_reloads())
     return True
@@ -46,11 +45,9 @@ async def async_setup_entry(
 
 async def async_unload_entry(
     hass: HomeAssistant,  # noqa: ARG001 -- part of the signature Home Assistant calls
-    entry: HaAnthropicThemeConfigEntry,
+    entry: HaAnthropicThemeConfigEntry,  # noqa: ARG001 -- part of the signature Home Assistant calls
 ) -> bool:
-    """Stop loading the support module; installed themes stay until removal."""
-    entry.runtime_data.frontend_module.unregister()
-    entry.runtime_data.theme_installer.clear_issues()
+    """Allow the unload, which runs what the setup registered; the themes stay."""
     return True
 
 

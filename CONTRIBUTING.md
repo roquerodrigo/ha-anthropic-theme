@@ -34,6 +34,8 @@ scripts/dev-server         # run Home Assistant at http://localhost:8123 with th
 scripts/ha-anthropic-theme onboard  # first run only: create the test user and add the integration
 ```
 
+To use a port other than 8123, set `HA_DEV_PORT` for both: `HA_DEV_PORT=8124 scripts/dev-server` and `HA_DEV_PORT=8124 scripts/ha-anthropic-theme onboard`. The other commands reach the instance on the port it was onboarded on, unless `HA_DEV_PORT` is set for them too. Do not set the port in `dev/config/configuration.yaml`: Home Assistant only tries it for five minutes and then goes back to the previous one.
+
 `scripts/dev-server` runs Home Assistant with [`dev/config/`](dev/config) and copies `custom_components/ha_anthropic_theme` into it on every start. After a build, restart Home Assistant (from the UI or by restarting `scripts/dev-server`) to see the change. Reloading the integration is not enough: it reinstalls the copy made at the last start.
 
 ## Toolkit commands
@@ -67,7 +69,7 @@ Read [CODE_STYLE.md](CODE_STYLE.md) before adding or restructuring code.
 
 ## Updating to a new Home Assistant release
 
-1. Bump `homeassistant`, `home-assistant-frontend` and `pytest-homeassistant` (released with the same version as Home Assistant) in `pyproject.toml`, and `homeassistant` in `hacs.json`, then run `uv sync`. Dependabot ignores these three packages. pytest and pytest-asyncio are not pinned here because `pytest-homeassistant` pins them. `toolkit/tests/test_pinned_versions.py` fails until the catalog is captured again.
+1. Bump `homeassistant`, `home-assistant-frontend` (the version that release of Home Assistant pins) and `pytest-homeassistant[bluetooth]` (released with the same version as Home Assistant) in `pyproject.toml`, and `homeassistant` in `hacs.json`, then run `uv sync`. Dependabot ignores these three packages. pytest and pytest-asyncio are not pinned here because `pytest-homeassistant` pins them. `toolkit/tests/test_pinned_versions.py` fails until the catalog is captured again.
 2. Restart `scripts/dev-server` and run `scripts/ha-anthropic-theme catalog`.
 3. Review the diff of `catalog/tokens.json` and of the generated docs: new, removed and changed tokens, and the list of broken references.
 4. Run `scripts/ha-anthropic-theme build --strict`. Unknown tokens point at themes that need updating.
