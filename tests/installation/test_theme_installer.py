@@ -234,3 +234,42 @@ async def test_uninstall_removes_the_reload_failure_issue(
 
 async def test_loaded_themes_is_empty_without_the_frontend(hass: HomeAssistant) -> None:
     assert HaAnthropicThemeInstaller(hass).loaded_themes == frozenset()
+
+
+async def test_a_write_that_fails_keeps_the_copy_of_the_previous_domain(
+    hass: HomeAssistant, frontend: None, config_directory: Path
+) -> None:
+    installer = HaAnthropicThemeInstaller(hass)
+    previous = installer.previous_target_directory
+    previous.mkdir(parents=True)
+    (previous / "anthropic.yaml").write_text("Anthropic: {}\n")
+
+    with (
+        patch.object(AtomicWriter, "commit", side_effect=OSError("disk full")),
+        pytest.raises(WriteError),
+    ):
+        await installer.async_install()
+
+    assert (previous / "anthropic.yaml").read_text() == "Anthropic: {}\n"
+
+
+async def test_a_previous_copy_that_cannot_be_removed_is_reported_once(
+    hass: HomeAssistant,
+    frontend: None,
+    config_directory: Path,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    installer = HaAnthropicThemeInstaller(hass)
+    await installer.async_install()
+    previous = installer.previous_target_directory
+    previous.mkdir()
+    (previous / "anthropic.yaml").write_text("Anthropic: {}\n")
+    theme_reloads = async_capture_events(hass, EVENT_THEMES_UPDATED)
+
+    with patch("os.unlink", side_effect=PermissionError("read-only")):
+        await installer.async_install()
+
+    await hass.async_block_till_done()
+    assert "Could not remove" in caplog.text
+    assert f"Removed {previous}" not in caplog.text
+    assert theme_reloads == []

@@ -115,14 +115,25 @@ class HaAnthropicThemeInstaller:
     def _log_removal_failure(
         _function: Callable[..., object], path: str, error: BaseException
     ) -> None:
-        """Report a file the uninstall could not delete instead of failing it."""
+        """Report a file that could not be deleted instead of failing."""
         LOGGER.warning("Could not remove %s: %s", path, error)
 
     def _synchronize_files(self) -> bool:
-        """Mirror the packaged theme files and return whether any file changed."""
-        files_changed = self._remove_previous_installation()
+        """
+        Mirror the packaged theme files and return whether any file changed.
+
+        Nothing is deleted before the new files are in place, so a failed write leaves
+        the themes that were there.
+        """
+        files_changed = False
         self.target_directory.mkdir(parents=True, exist_ok=True)
         packaged = {source.name: source for source in PACKAGED_THEMES.glob("*.yaml")}
+        for name, source in sorted(packaged.items()):
+            content = source.read_bytes()
+            target = self.target_directory / name
+            if not target.is_file() or target.read_bytes() != content:
+                write_utf8_file_atomic(str(target), content, mode="wb")
+                files_changed = True
         for stale in self.target_directory.glob("*.yaml"):
             if stale.name not in packaged:
                 stale.unlink()
@@ -133,26 +144,22 @@ class HaAnthropicThemeInstaller:
                     self.target_directory,
                     DOMAIN,
                 )
-        for name, source in sorted(packaged.items()):
-            content = source.read_bytes()
-            target = self.target_directory / name
-            if not target.is_file() or target.read_bytes() != content:
-                write_utf8_file_atomic(str(target), content, mode="wb")
-                files_changed = True
-        return files_changed
+        return self._remove_previous_installation() or files_changed
 
     def _remove_previous_installation(self) -> bool:
-        """Delete the themes installed before the rename and return whether any were."""
+        """Delete the themes installed before the rename and return whether any went."""
         previous = self.previous_target_directory
         if not previous.is_dir():
             return False
+        themes = set(previous.rglob("*.yaml"))
         shutil.rmtree(previous, onexc=self._log_removal_failure)
-        LOGGER.info(
-            "Removed %s: its themes are now installed into %s",
-            previous,
-            self.target_directory,
-        )
-        return True
+        if not previous.exists():
+            LOGGER.info(
+                "Removed %s: its themes are now installed into %s",
+                previous,
+                self.target_directory,
+            )
+        return set(previous.rglob("*.yaml")) != themes
 
     @staticmethod
     def _read_packaged_theme_names() -> tuple[str, ...]:
