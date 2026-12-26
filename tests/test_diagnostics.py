@@ -1,5 +1,6 @@
 from typing import TYPE_CHECKING
 
+from homeassistant.components.frontend import DATA_THEMES
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.ha_anthropic_theme.const import DOMAIN
@@ -17,9 +18,7 @@ async def test_diagnostics_report_installed_and_loaded_themes(
     hass: HomeAssistant, setup_integration: MockConfigEntry
 ) -> None:
     diagnostics = await async_get_config_entry_diagnostics(hass, setup_integration)
-    assert diagnostics["installed_themes"] == list(
-        setup_integration.runtime_data.installed_themes
-    )
+    assert diagnostics["installed_themes"] == ["Anthropic"]
     assert diagnostics["loaded_themes"] == sorted(diagnostics["installed_themes"])
     assert diagnostics["themes_directory"].endswith(f"themes/{DOMAIN}")
     assert diagnostics["frontend_module_url"].startswith(
@@ -50,3 +49,12 @@ async def test_diagnostics_of_an_unloaded_entry(
     diagnostics = await async_get_config_entry_diagnostics(hass, setup_integration)
     assert diagnostics["installed_themes"] is None
     assert diagnostics["frontend_module_url"] is None
+
+
+async def test_diagnostics_tell_an_installed_theme_that_is_not_loaded(
+    hass: HomeAssistant, setup_integration: MockConfigEntry
+) -> None:
+    hass.data[DATA_THEMES] = {"Another": {}}
+    diagnostics = await async_get_config_entry_diagnostics(hass, setup_integration)
+    assert diagnostics["installed_themes"] == ["Anthropic"]
+    assert diagnostics["loaded_themes"] == []

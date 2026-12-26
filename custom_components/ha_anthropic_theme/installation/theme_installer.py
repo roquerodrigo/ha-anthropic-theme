@@ -50,7 +50,7 @@ class HaAnthropicThemeInstaller:
     def __init__(self, hass: HomeAssistant) -> None:
         """Bind the installer to a Home Assistant instance."""
         self._hass = hass
-        self._installed: tuple[str, ...] = ()
+        self._installed_themes: tuple[str, ...] = ()
         self._checked_themes: Collection[str] | None = None
 
     @property
@@ -64,24 +64,34 @@ class HaAnthropicThemeInstaller:
         return Path(self._hass.config.path(THEMES_DIRECTORY, PREVIOUS_DOMAIN))
 
     @property
+    def installed_themes(self) -> tuple[str, ...]:
+        """Names of the themes the installed files define, once installed."""
+        return self._installed_themes
+
+    @property
     def loaded_themes(self) -> frozenset[str]:
         """Names of the themes the frontend currently serves."""
         themes = self._hass.data.get(DATA_THEMES)
         return frozenset(themes) if themes else frozenset()
 
-    async def async_install(self) -> tuple[str, ...]:
+    @property
+    def _are_themes_loaded(self) -> bool:
+        """Whether the frontend serves every installed theme."""
+        return set(self._installed_themes) <= self.loaded_themes
+
+    async def async_install(self) -> None:
         """Install or update the theme files and reload the themes if needed."""
         files_changed = await self._hass.async_add_executor_job(self._synchronize_files)
-        installed = await self._hass.async_add_executor_job(
+        self._installed_themes = await self._hass.async_add_executor_job(
             self._read_packaged_theme_names
         )
-        self._installed = installed
         reload_error = None
-        if files_changed or not set(installed) <= self.loaded_themes:
+        if files_changed or not self._are_themes_loaded:
             reload_error = await self._async_reload_themes()
-        self._update_issues(installed, reload_error)
-        LOGGER.debug("Installed themes %s into %s", installed, self.target_directory)
-        return installed
+        self._update_issues(reload_error)
+        LOGGER.debug(
+            "Installed themes %s into %s", self._installed_themes, self.target_directory
+        )
 
     async def async_uninstall(self) -> None:
         """Remove the installed theme files and reload the frontend themes."""
@@ -111,7 +121,7 @@ class HaAnthropicThemeInstaller:
         themes the frontend holds.
         """
         if self._hass.data.get(DATA_THEMES) is not self._checked_themes:
-            self._update_issues(self._installed, None)
+            self._update_issues(None)
 
     def _remove_files(self) -> None:
         """Delete the installed theme directory, if present."""
@@ -192,17 +202,14 @@ class HaAnthropicThemeInstaller:
         LOGGER.warning("%s", reason)
         return reason
 
-    def _update_issues(
-        self, installed: tuple[str, ...], reload_error: str | None
-    ) -> None:
+    def _update_issues(self, reload_error: str | None) -> None:
         """Raise the repair issue that explains why the themes are not loaded."""
         self._checked_themes = self._hass.data.get(DATA_THEMES)
         if reload_error is not None:
-            self._delete_issue(ISSUE_THEMES_NOT_LOADED)
             self._create_issue(ISSUE_THEMES_RELOAD_FAILED, {"error": reload_error})
             return
         self._delete_issue(ISSUE_THEMES_RELOAD_FAILED)
-        if set(installed) <= self.loaded_themes:
+        if self._are_themes_loaded:
             self._delete_issue(ISSUE_THEMES_NOT_LOADED)
             return
         self._create_issue(

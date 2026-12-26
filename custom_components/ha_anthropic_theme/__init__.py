@@ -23,7 +23,7 @@ async def async_setup_entry(
     theme_installer = HaAnthropicThemeInstaller(hass)
     entry.async_on_unload(theme_installer.clear_issues)
     try:
-        installed_themes = await theme_installer.async_install()
+        await theme_installer.async_install()
     except (OSError, WriteError) as error:
         raise ConfigEntryError(
             translation_domain=DOMAIN,
@@ -37,9 +37,7 @@ async def async_setup_entry(
     entry.async_on_unload(frontend_module.unregister)
     await frontend_module.async_register()
     entry.runtime_data = HaAnthropicThemeData(
-        theme_installer=theme_installer,
-        frontend_module=frontend_module,
-        installed_themes=installed_themes,
+        theme_installer=theme_installer, frontend_module=frontend_module
     )
     entry.async_on_unload(theme_installer.async_watch_theme_reloads())
     return True
